@@ -838,8 +838,8 @@ export default function CheckoutModal({
                 <legend className="mb-2 text-sm font-semibold text-gray-900">How do you want to get your order? *</legend>
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   {[
-                    { value: 'delivery', title: 'Delivery', detail: 'Brought to your address. Delivery fee per shop.' },
-                    { value: 'pickup', title: 'Store pickup', detail: 'Collect it at the shop. No delivery fee.' },
+                    { value: 'delivery', title: 'Delivery', detail: 'The shop brings it to your address. No delivery fee.' },
+                    { value: 'pickup', title: 'Store pickup', detail: 'Collect it at the shop yourself.' },
                   ].map((option) => (
                     <label
                       key={option.value}
@@ -946,7 +946,7 @@ export default function CheckoutModal({
               </div>
               <p className="mt-2 text-xs text-gray-600">
                 {redeemableNow > 0
-                  ? `1 point = ₱${POINT_VALUE}. Points can pay for up to ${Math.round(MAX_REDEEM_SHARE * 100)}% of each shop's items (not the delivery fee); you can use ${redeemableNow.toLocaleString()} on this order. Points are returned if the order is cancelled.`
+                  ? `1 point = ₱${POINT_VALUE}. Points can pay for up to ${Math.round(MAX_REDEEM_SHARE * 100)}% of each shop's items; you can use ${redeemableNow.toLocaleString()} on this order. Points are returned if the order is cancelled.`
                   : 'Earn 10 points for every ₱100 you spend. Points are added when your order is delivered or picked up.'}
               </p>
             </div>

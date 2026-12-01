@@ -156,6 +156,7 @@ export default function SellerDashboard() {
     sellerId: seller?.id || null,
     onChange: () => {
       if (seller?.id && seller?.is_approved) fetchData();
+      if (seller?.id) loadReturnRequests();
     },
   });
 
@@ -2356,7 +2357,7 @@ export default function SellerDashboard() {
                 <div>
                   <p className="text-sm text-gray-600 mb-1">Total Sales</p>
                   <p className="text-3xl font-bold text-gray-900">₱{formatPeso(stats.totalSales)}</p>
-                  <p className="text-xs text-gray-500 mt-1">Your products only, cancelled orders excluded</p>
+                  <p className="text-xs text-gray-500 mt-1">Your products only, cancelled and refunded orders excluded</p>
                 </div>
                 <div>
                   <p className="text-sm text-gray-600 mb-1">Platform Fee ({stats.commissionRate}%)</p>

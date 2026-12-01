@@ -30,6 +30,11 @@ const nextConfig = {
   async headers() {
     return [{ source: '/:path*', headers: securityHeaders }];
   },
+  // Browsers ask for /favicon.ico on every site by themselves; answer with
+  // the site icon instead of a 404 in every page's console.
+  async rewrites() {
+    return [{ source: '/favicon.ico', destination: '/icon.svg' }];
+  },
 };
 
 module.exports = nextConfig;

@@ -50,7 +50,7 @@ export default function AddressFields({ value, onChange, disabled = false }) {
             disabled
             className="w-full min-h-[48px] cursor-not-allowed rounded-xl border border-gray-200 bg-gray-50 px-4 py-3 font-medium text-gray-700"
           />
-          <p className="mt-1 text-xs text-gray-500">CONNECT-Daet delivers within Camarines Norte.</p>
+          <p className="mt-1 text-xs text-gray-500">Shops on CONNECT-Daet deliver within Camarines Norte.</p>
         </div>
 
         {/* City or municipality: fixed, deliveries are inside Daet */}
@@ -66,7 +66,7 @@ export default function AddressFields({ value, onChange, disabled = false }) {
             disabled
             className="w-full min-h-[48px] cursor-not-allowed rounded-xl border border-gray-200 bg-gray-50 px-4 py-3 font-medium text-gray-700"
           />
-          <p className="mt-1 text-xs text-gray-500">We deliver within Daet only.</p>
+          <p className="mt-1 text-xs text-gray-500">Deliveries are within Daet only.</p>
         </div>
       </div>
 

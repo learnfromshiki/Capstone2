@@ -5,7 +5,7 @@ export const metadata = {
   description: 'The rules for using the CONNECT-Daet.ph marketplace and how customer information is handled.',
 };
 
-const UPDATED = 'November 2026';
+const UPDATED = 'December 2026';
 
 export default function TermsPage() {
   return (
@@ -87,15 +87,32 @@ export default function TermsPage() {
           </section>
 
           <section>
-            <h2 className="text-lg font-bold text-gray-900">7. Reward points</h2>
+            <h2 className="text-lg font-bold text-gray-900">7. Returns and refunds</h2>
             <p className="mt-2">
-              Points are earned on completed orders and have no cash value. Points from a cancelled order are
-              removed.
+              You can ask for a return within 7 days of receiving an order, with a reason and photos, from My Orders
+              or Returns &amp; Refunds. The shop approves or declines it. If approved, the shop either asks you to send
+              the item back to the address it gives (send it within 7 days and add the tracking number), or refunds
+              you without a return. If the shop declines, you can ask CONNECT-Daet to review the decision once, within
+              7 days; that decision is final. You can withdraw a request until the item is on its way back.
+            </p>
+            <p className="mt-2">
+              An order paid online that has not been prepared yet can be cancelled and refunded on request. You get
+              back what you actually paid for the order. Online payments are refunded to the original payment method
+              through Xendit; cash orders are refunded by GCash, bank transfer or cash at the shop, as you choose.
+              Reward points you used on the order are given back, and points it earned are removed.
             </p>
           </section>
 
           <section>
-            <h2 className="text-lg font-bold text-gray-900">8. Changes</h2>
+            <h2 className="text-lg font-bold text-gray-900">8. Reward points</h2>
+            <p className="mt-2">
+              Points are earned on completed orders and have no cash value. Points from a cancelled or refunded
+              order are removed.
+            </p>
+          </section>
+
+          <section>
+            <h2 className="text-lg font-bold text-gray-900">9. Changes</h2>
             <p className="mt-2">
               These terms may change as the marketplace grows. The date above shows the current version.
             </p>
@@ -115,8 +132,9 @@ export default function TermsPage() {
             <p className="mt-2">
               Your name, email address, phone number and delivery address; your orders, reviews and reward points;
               and a profile picture if you upload one. Sellers also give their shop details. Online payments are
-              handled on Xendit&apos;s own secure page, and GCash or bank payments happen outside this website, so
-              card, e-wallet and account numbers are never stored here.
+              handled on Xendit&apos;s own secure page, so card and e-wallet details are never stored here. If a cash
+              order is refunded to your GCash or bank account, the account name and number you give are kept with
+              that refund request.
             </p>
           </section>
 
@@ -131,7 +149,8 @@ export default function TermsPage() {
           <section>
             <h2 className="text-lg font-bold text-gray-900">Who can see it</h2>
             <p className="mt-2">
-              A seller sees the name, phone number, address and items for their own orders, so they can deliver them.
+              A seller sees the name, phone number, address and items for their own orders, so they can deliver them,
+              and the refund account you give for a return on their order.
               Administrators can see accounts and orders to run the marketplace. Other shoppers see only your display
               name and picture on reviews. Account data is stored with Supabase, our hosting provider.
             </p>
@@ -141,7 +160,8 @@ export default function TermsPage() {
             <h2 className="text-lg font-bold text-gray-900">Your choices</h2>
             <p className="mt-2">
               You can edit your name, phone number, address and picture any time in My Profile, and change your
-              password in Settings. To have your account removed, contact us using the details in the website footer.
+              password in Settings. You can delete your account yourself in Settings; orders already placed are kept
+              for the shops&apos; records.
             </p>
           </section>
         </div>

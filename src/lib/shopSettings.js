@@ -9,7 +9,9 @@ import { supabase } from './supabaseClient';
 export const DEFAULT_SHOP_SETTINGS = {
   siteName: 'Daet Local Shop',
   contactEmail: 'support@connect-daet.ph',
-  contactPhone: '+63 900 000 0000',
+  // Blank until the admin's number loads, so a placeholder number is never
+  // shown to customers (the footer hides an empty phone).
+  contactPhone: '',
 };
 
 let cachedSettings = null;

@@ -238,6 +238,8 @@ export default function ShopAdminPage() {
     onChange: () => {
       loadNotices();
       fetchData();
+      // Returns and refunds change too (a refund confirmed by Xendit, a return sent back)
+      loadReturnRequests();
     },
   });
 
@@ -912,18 +914,21 @@ export default function ShopAdminPage() {
   const orderTotals = orders.reduce(
     (acc, order) => {
       const amount = Number(order.total_amount) || 0;
-      const isCancelled = order.status === 'cancelled';
+      // A refunded order (returned, or cancelled after paying) is money that
+      // went back, whatever its delivery status says.
+      const refunded = order.payment_status === 'refunded';
 
-      if (order.status === 'delivered') acc.completed += amount;
-      else if (isCancelled) acc.refunded += amount;
+      if (refunded || order.status === 'cancelled') acc.refunded += amount;
+      else if (order.status === 'delivered') acc.completed += amount;
       else acc.pending += amount;
 
-      // Cancelled orders were refunded, so they are not money received.
-      if (!isCancelled) {
+      // By payment method: only money actually kept (no refunds, no
+      // cancellations, no online orders still waiting for payment).
+      if (isCountedSale(order)) {
         if (order.payment_method === 'cod') acc.cod += amount;
         if (order.payment_method === 'gcash') acc.gcash += amount;
         if (order.payment_method === 'bank') acc.bank += amount;
-        if (order.payment_method === 'xendit' && order.payment_status === 'paid') acc.online += amount;
+        if (order.payment_method === 'xendit') acc.online += amount;
       }
 
       return acc;
@@ -2072,6 +2077,7 @@ export default function ShopAdminPage() {
                         </td>
                         <td className="px-6 py-4">
                           <span className={`px-3 py-1 text-xs font-semibold rounded-full ${
+                            order.payment_status === 'refunded' ? 'bg-red-100 text-red-700' :
                             order.status === 'delivered' ? 'bg-green-100 text-green-700' :
                             order.status === 'cancelled' ? 'bg-red-100 text-red-700' :
                             order.status === 'pending' ? 'bg-yellow-100 text-yellow-700' :
@@ -2595,7 +2601,7 @@ export default function ShopAdminPage() {
             </div>
 
             {/* Transaction Stats */}
-            <div className="grid grid-cols-1 gap-6 mb-6 sm:grid-cols-2 xl:grid-cols-6">
+            <div className="grid grid-cols-1 gap-6 mb-6 sm:grid-cols-2 xl:grid-cols-5">
               <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
                 <div className="flex items-center gap-3 mb-2">
                   <div className="w-10 h-10 bg-green-100 rounded-lg flex items-center justify-center">
@@ -2654,6 +2660,9 @@ export default function ShopAdminPage() {
                 </div>
               </div>
 
+              {/* GCash and bank transfer are no longer offered at checkout; these
+                  show only while older orders paid that way are on record. */}
+              {orderTotals.gcash > 0 && (
               <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
                 <div className="flex items-center gap-3 mb-2">
                   <div className="w-10 h-10 bg-blue-100 rounded-lg flex items-center justify-center">
@@ -2662,14 +2671,16 @@ export default function ShopAdminPage() {
                     </svg>
                   </div>
                   <div>
-                    <p className="text-xs text-gray-600 font-medium">GCash</p>
+                    <p className="text-xs text-gray-600 font-medium">GCash (old orders)</p>
                     <p className="text-xl font-bold text-gray-900">
                       ₱{formatPeso(orderTotals.gcash)}
                     </p>
                   </div>
                 </div>
               </div>
+              )}
 
+              {orderTotals.bank > 0 && (
               <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
                 <div className="flex items-center gap-3 mb-2">
                   <div className="w-10 h-10 bg-purple-100 rounded-lg flex items-center justify-center">
@@ -2678,13 +2689,14 @@ export default function ShopAdminPage() {
                     </svg>
                   </div>
                   <div>
-                    <p className="text-xs text-gray-600 font-medium">Bank Transfer</p>
+                    <p className="text-xs text-gray-600 font-medium">Bank Transfer (old orders)</p>
                     <p className="text-xl font-bold text-gray-900">
                       ₱{formatPeso(orderTotals.bank)}
                     </p>
                   </div>
                 </div>
               </div>
+              )}
 
               <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
                 <div className="flex items-center gap-3 mb-2">
@@ -2730,7 +2742,7 @@ export default function ShopAdminPage() {
                         <td className="px-6 py-4 text-sm font-bold text-gray-900">₱{formatPeso(order.total_amount)}</td>
                         <td className="px-6 py-4">
                           <span className="px-3 py-1 text-xs font-semibold rounded-full bg-blue-100 text-blue-700 uppercase">
-                            {order.payment_method}
+                            {paymentLabel(order.payment_method, order) || order.payment_method}
                           </span>
                         </td>
                         <td className="px-6 py-4">
@@ -2740,7 +2752,7 @@ export default function ShopAdminPage() {
                             order.status === 'pending' ? 'bg-yellow-100 text-yellow-700' :
                             'bg-blue-100 text-blue-700'
                           }`}>
-                            {statusLabel(order.status, order)}
+                            {order.payment_status === 'refunded' ? 'Refunded' : statusLabel(order.status, order)}
                           </span>
                         </td>
                         <td className="px-6 py-4 text-sm text-gray-600">

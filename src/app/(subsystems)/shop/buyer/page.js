@@ -157,10 +157,13 @@ export default function BuyerDashboard() {
 
   // Live counts for the tab badges. A reply from a shop or a change to an
   // order also reloads the orders list, so both agree.
+  const loadReturnRequestsRef = useRef(null);
   const { counts: liveCounts } = useLiveBadges('customer', {
     enabled: Boolean(user),
     onChange: () => {
       if (user) fetchData();
+      // A return answered or a refund sent arrives as a notification too.
+      if (user) loadReturnRequestsRef.current?.();
     },
   });
 
@@ -925,6 +928,20 @@ export default function BuyerDashboard() {
   // Return / refund requests, by order
   const [returnRequests, setReturnRequests] = useState({});
   const [returnTarget, setReturnTarget] = useState(null);
+  // On a phone the tabs are one scrolling row; keep the open one in view
+  // (a notification can open a tab that is off-screen).
+  const tabNavRef = useRef(null);
+  useEffect(() => {
+    const nav = tabNavRef.current;
+    const active = nav?.querySelector('button.bg-blue-50');
+    if (!nav || !active || nav.scrollWidth <= nav.clientWidth) return;
+    const navBox = nav.getBoundingClientRect();
+    const tabBox = active.getBoundingClientRect();
+    nav.scrollTo({
+      left: nav.scrollLeft + (tabBox.left - navBox.left) - (nav.clientWidth - tabBox.width) / 2,
+      behavior: 'smooth',
+    });
+  }, [activeTab]);
   // Refunds recorded for those orders (shop_refunds), by order, newest first
   const [refunds, setRefunds] = useState({});
   const loadReturnRequests = useCallback(async () => {
@@ -935,6 +952,8 @@ export default function BuyerDashboard() {
   useEffect(() => {
     if (user?.id) loadReturnRequests();
   }, [user?.id, loadReturnRequests]);
+  // Reached by the live-badge listener, which is set up earlier in this component.
+  loadReturnRequestsRef.current = loadReturnRequests;
 
   const submitReturnRequest = async (request) => {
     const order = returnTarget;
@@ -1180,7 +1199,7 @@ export default function BuyerDashboard() {
           {/* Sidebar */}
           <div className="lg:col-span-1">
             <div className="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
-              <nav className="flex overflow-x-auto lg:flex-col">
+              <nav ref={tabNavRef} className="flex overflow-x-auto lg:flex-col">
                 <button
                   onClick={() => setActiveTab('orders')}
                   className={`flex min-h-[44px] items-center gap-2 px-4 py-3 text-left text-sm font-medium transition-colors whitespace-nowrap lg:gap-3 lg:px-6 lg:py-4 ${

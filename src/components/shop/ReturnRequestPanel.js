@@ -53,7 +53,11 @@ export default function ReturnRequestPanel({
   const [returnItem, setReturnItem] = useState(true);
   const [address, setAddress] = useState(null);
   const [tracking, setTracking] = useState('');
-  const [restock, setRestock] = useState(true);
+  // A damaged, defective or incomplete item is usually not resold, so restocking
+  // starts unticked for those reasons; the shop decides after checking it.
+  const [restock, setRestock] = useState(
+    () => !/damaged|defective|missing|wrong item/i.test(request?.reason || '')
+  );
   const [disputeReason, setDisputeReason] = useState('');
   const [showDispute, setShowDispute] = useState(false);
   const [busy, setBusy] = useState('');
@@ -175,7 +179,9 @@ export default function ReturnRequestPanel({
       {/* Where the item goes back, and how it is getting there */}
       {itemBack && request.return_address && ['approved', 'returning', 'received'].includes(request.status) && (
         <div className="mt-3 rounded-lg bg-white/70 p-3 text-gray-900">
-          <p className="text-xs font-semibold uppercase tracking-wide text-gray-500">Send the item back to</p>
+          <p className="text-xs font-semibold uppercase tracking-wide text-gray-500">
+            {isBuyer ? 'Send the item back to' : 'Return address'}
+          </p>
           <p className="mt-1 whitespace-pre-line font-medium">{request.return_address}</p>
           {request.status === 'approved' && deadline && (
             <p className="mt-1 text-xs text-gray-600">

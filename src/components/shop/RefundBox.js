@@ -57,7 +57,7 @@ export default function RefundBox({ order, request, refunds = [], role, ready, o
   if (closed && !done) return null;
 
   const destinationText = isOnline
-    ? 'Back to the online payment method you used (GCash, Maya, card…)'
+    ? `Back to the online payment method ${isBuyer ? 'you' : 'the customer'} used (GCash, Maya, card…)`
     : request?.refund_method === 'gcash'
     ? `GCash ${request.refund_account_number} · ${request.refund_account_name}`
     : request?.refund_method === 'bank'
