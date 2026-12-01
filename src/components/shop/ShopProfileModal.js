@@ -5,6 +5,7 @@ import StarRating from './StarRating';
 import Img from '@/components/ui/Img';
 import { formatSold, saleInfo } from '@/lib/shopFeatures';
 import CategoryIcon from '@/components/shop/CategoryIcon';
+import { formatPeso } from '@/lib/orders';
 
 const SORTS = [
   { value: 'popular', label: 'Popular' },
@@ -450,8 +451,8 @@ export default function ShopProfileModal({
                           <div className="flex flex-1 flex-col p-3">
                             <p className="line-clamp-2 min-h-[2.5rem] text-sm text-gray-900">{product.name}</p>
                             <p className="mt-1 flex flex-wrap items-baseline gap-x-1.5">
-                              <span className="text-lg font-bold text-blue-600">₱{Number(product.price).toFixed(2)}</span>
-                              {sale && <span className="text-xs text-gray-400 line-through">₱{sale.original.toFixed(2)}</span>}
+                              <span className="text-lg font-bold text-blue-600">₱{formatPeso(Number(product.price))}</span>
+                              {sale && <span className="text-xs text-gray-400 line-through">₱{formatPeso(sale.original)}</span>}
                             </p>
                             <div className="mt-auto flex items-center justify-between gap-2 pt-1 text-xs text-gray-500">
                               {summary ? (

@@ -2101,18 +2101,18 @@ export default function SellerDashboard() {
                       <p className="text-xs text-gray-500">Your items in this order</p>
                       {Number(order.shipping_fee) > 0 && (
                         <p className="text-xs text-gray-500">
-                          + ₱{Number(order.shipping_fee).toFixed(2)} delivery collected
+                          + ₱{formatPeso(Number(order.shipping_fee))} delivery collected
                         </p>
                       )}
                       {Number(order.voucher_discount) > 0 && (
                         <p className="text-xs font-semibold text-red-600">
-                          Your voucher {order.voucher_code}: −₱{Number(order.voucher_discount).toFixed(2)}
+                          Your voucher {order.voucher_code}: −₱{formatPeso(Number(order.voucher_discount))}
                         </p>
                       )}
                       {Number(order.points_discount) > 0 && (
                         <p className="text-xs text-gray-500">
-                          Customer paid ₱{Number(order.points_discount).toFixed(2)} with CONNECT-Daet points
-                          (covered by the platform: collect ₱{(order.my_total + (Number(order.shipping_fee) || 0) - Number(order.points_discount)).toFixed(2)})
+                          Customer paid ₱{formatPeso(Number(order.points_discount))} with CONNECT-Daet points
+                          (covered by the platform: collect ₱{formatPeso((order.my_total + (Number(order.shipping_fee) || 0) - Number(order.points_discount)))})
                         </p>
                       )}
                       <div className="text-sm text-gray-500">

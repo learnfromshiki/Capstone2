@@ -36,6 +36,7 @@ import {
   setFollowing,
 } from '@/lib/shopFeatures';
 import CategoryIcon from '@/components/shop/CategoryIcon';
+import { formatPeso } from '@/lib/orders';
 
 // Keep a price box to digits and at most one decimal point.
 const cleanPrice = (value) => {
@@ -1344,7 +1345,7 @@ export default function ShopPage() {
                         )}
                       </div>
                       <p className="mt-1 truncate text-xs text-gray-800">{item.name}</p>
-                      <p className="text-xs font-bold text-blue-600">₱{Number(item.price).toFixed(2)}</p>
+                      <p className="text-xs font-bold text-blue-600">₱{formatPeso(Number(item.price))}</p>
                     </button>
                   ))}
                 </div>

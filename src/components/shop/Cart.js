@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { describeSelection } from '@/lib/productOptions';
 import { useDialog } from '@/components/ui/Dialog';
 import { storeSelection } from '@/lib/checkoutSelection';
-import { estimateRewardPoints } from '@/lib/orders';
+import { estimateRewardPoints, formatPeso } from '@/lib/orders';
 import { flushCart } from '@/lib/cart';
 import Img from '@/components/ui/Img';
 
@@ -191,7 +191,7 @@ export default function Cart({ cart, isOpen, onClose, onUpdateQuantity, onRemove
                     )}
 
                     <p className="text-blue-600 font-bold text-lg mb-3">
-                      ₱{Number(item.price).toFixed(2)}
+                      ₱{formatPeso(Number(item.price))}
                     </p>
 
                     {/* Quantity Controls */}
@@ -224,7 +224,7 @@ export default function Cart({ cart, isOpen, onClose, onUpdateQuantity, onRemove
                       </div>
                       <div className="text-right">
                         <p className="text-xs text-gray-500">Subtotal</p>
-                        <p className="font-bold text-gray-900">₱{(Number(item.price) * Number(item.quantity)).toFixed(2)}</p>
+                        <p className="font-bold text-gray-900">₱{formatPeso((Number(item.price) * Number(item.quantity)))}</p>
                       </div>
                     </div>
                   </div>
@@ -241,7 +241,7 @@ export default function Cart({ cart, isOpen, onClose, onUpdateQuantity, onRemove
             <div className="space-y-2 mb-4">
               <div className="flex justify-between text-gray-600">
                 <span>Subtotal ({selectedItems.length} selected)</span>
-                <span className="font-semibold">₱{selectedTotal.toFixed(2)}</span>
+                <span className="font-semibold">₱{formatPeso(selectedTotal)}</span>
               </div>
               <div className="flex justify-between text-sm text-gray-500">
                 <span>Delivery</span>
@@ -250,7 +250,7 @@ export default function Cart({ cart, isOpen, onClose, onUpdateQuantity, onRemove
               <div className="border-t pt-2 flex justify-between items-center">
                 <span className="text-lg font-bold text-gray-900">Items total</span>
                 <span className="text-2xl font-bold text-blue-700">
-                  ₱{selectedTotal.toFixed(2)}
+                  ₱{formatPeso(selectedTotal)}
                 </span>
               </div>
             </div>

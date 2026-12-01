@@ -7,6 +7,7 @@ import Avatar from '@/components/ui/Avatar';
 import Img from '@/components/ui/Img';
 import CameraButton from '@/components/ui/CameraButton';
 import { formatSold, saleInfo, shareProduct } from '@/lib/shopFeatures';
+import { formatPeso } from '@/lib/orders';
 
 /** A row of small product tiles: "More from this shop", "You may also like". */
 function ProductStrip({ title, items, onSelect, soldCounts = {} }) {
@@ -38,7 +39,7 @@ function ProductStrip({ title, items, onSelect, soldCounts = {} }) {
               </div>
               <div className="p-2">
                 <p className="line-clamp-2 min-h-[2rem] text-xs text-gray-900">{item.name}</p>
-                <p className="mt-1 text-sm font-bold text-blue-600">₱{Number(item.price).toFixed(2)}</p>
+                <p className="mt-1 text-sm font-bold text-blue-600">₱{formatPeso(Number(item.price))}</p>
                 {soldCounts[item.id] > 0 && (
                   <p className="text-[10px] text-gray-500">{formatSold(soldCounts[item.id])} sold</p>
                 )}
@@ -389,8 +390,8 @@ export default function ProductDetailsModal({
             </div>
 
             <div className="mb-4 flex flex-wrap items-end gap-x-3 gap-y-1 rounded-xl bg-gray-50 px-3 py-2">
-              {sale && <span className="text-base text-gray-400 line-through">₱{sale.original.toFixed(2)}</span>}
-              <span className="text-3xl font-bold text-blue-600">₱{price.toFixed(2)}</span>
+              {sale && <span className="text-base text-gray-400 line-through">₱{formatPeso(sale.original)}</span>}
+              <span className="text-3xl font-bold text-blue-600">₱{formatPeso(price)}</span>
               {sale && (
                 <span className="rounded bg-red-600 px-1.5 py-0.5 text-xs font-bold text-white">-{sale.percent}%</span>
               )}
@@ -511,7 +512,7 @@ export default function ProductDetailsModal({
               {inStock && (
                 <p className="text-xs text-gray-500 mt-3 text-center">
                   Total for {quantity} {quantity === 1 ? 'item' : 'items'}:{' '}
-                  <span className="font-semibold text-gray-700">₱{(price * quantity).toFixed(2)}</span>
+                  <span className="font-semibold text-gray-700">₱{formatPeso((price * quantity))}</span>
                 </p>
               )}
             </div>

@@ -11,6 +11,7 @@ import {
   MAX_REDEEM_SHARE,
   PAYMENT_LABELS,
   POINT_VALUE,
+  formatPeso,
 } from '@/lib/orders';
 import { describeSelection } from '@/lib/productOptions';
 import AddressFields from './AddressFields';
@@ -729,9 +730,9 @@ export default function CheckoutModal({
                       </div>
                       <div className="mt-1 flex items-end justify-between gap-2 text-sm">
                         <span className="text-gray-500">
-                          ₱{(Number(item.price) || 0).toFixed(2)} × {item.quantity}
+                          ₱{formatPeso((Number(item.price) || 0))} × {item.quantity}
                         </span>
-                        <span className="font-semibold text-gray-900">₱{lineTotal.toFixed(2)}</span>
+                        <span className="font-semibold text-gray-900">₱{formatPeso(lineTotal)}</span>
                       </div>
                     </div>
                   </li>
@@ -819,7 +820,7 @@ export default function CheckoutModal({
                   {summaryItems.reduce((count, item) => count + (Number(item.quantity) || 0), 0) === 1 ? 'item' : 'items'})
                 </h3>
                 <span className="text-sm text-gray-600">
-                  Subtotal <span className="font-bold text-blue-600">₱{summaryTotal.toFixed(2)}</span>
+                  Subtotal <span className="font-bold text-blue-600">₱{formatPeso(summaryTotal)}</span>
                 </span>
               </div>
               {renderOrderItems()}
@@ -1043,7 +1044,7 @@ export default function CheckoutModal({
               <h3 className="mb-1 font-semibold">Order Summary</h3>
               <div className="flex justify-between text-sm">
                 <span className="text-gray-600">Items</span>
-                <span>₱{summaryTotal.toFixed(2)}</span>
+                <span>₱{formatPeso(summaryTotal)}</span>
               </div>
               <div className="flex justify-between text-sm">
                 <span className="text-gray-600">{isPickupOrder ? 'Store pickup' : 'Delivery'}</span>
@@ -1054,12 +1055,12 @@ export default function CheckoutModal({
               {pointsDiscount > 0 && (
                 <div className="flex justify-between text-sm">
                   <span className="text-gray-600">Reward points ({redemption.total.toLocaleString()} pts)</span>
-                  <span className="font-semibold text-green-600">−₱{pointsDiscount.toFixed(2)}</span>
+                  <span className="font-semibold text-green-600">−₱{formatPeso(pointsDiscount)}</span>
                 </div>
               )}
               <div className="mt-2 flex justify-between border-t pt-2 font-bold">
                 <span>Total</span>
-                <span className="text-blue-600">₱{amountDue.toFixed(2)}</span>
+                <span className="text-blue-600">₱{formatPeso(amountDue)}</span>
               </div>
               {summaryItems.some((item) => item.seller_id) && shippingFee > 0 && (
                 <p className="mt-2 text-xs text-gray-500">
@@ -1106,7 +1107,7 @@ export default function CheckoutModal({
                   <span className="font-mono font-semibold text-gray-900">{orderNumbers.join(', ')}</span>
                 </p>
                 <p className="mt-1">
-                  Total: <span className="font-semibold">₱{chargedTotal.toFixed(2)}</span>
+                  Total: <span className="font-semibold">₱{formatPeso(chargedTotal)}</span>
                   {placedRedeemed > 0 && <> (after {placedRedeemed.toLocaleString()} points)</>} · Payment:{' '}
                   <span className="font-semibold">{placedPayment === 'cod' && isPickupOrder ? 'Cash on Pickup' : PAYMENT_LABELS[placedPayment] || placedPayment}</span>
                 </p>

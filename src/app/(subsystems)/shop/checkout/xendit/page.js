@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useAuth } from '@/contexts/AuthContext';
-import { formatOrderNumber } from '@/lib/orders';
+import { formatOrderNumber, formatPeso } from '@/lib/orders';
 import { startOnlinePayment, verifyOnlinePayment } from '@/lib/xendit';
 
 /**
@@ -158,7 +158,7 @@ export default function XenditReturnPage() {
             </p>
             {state !== 'expired' && (
               <p className="mt-1">
-                Total: <span className="font-semibold">₱{Number(result?.total || 0).toFixed(2)}</span>
+                Total: <span className="font-semibold">₱{formatPeso(Number(result?.total || 0))}</span>
               </p>
             )}
           </div>

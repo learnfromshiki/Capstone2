@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { describeSelection, missingChoices, readOptions } from '@/lib/productOptions';
 import Img from '@/components/ui/Img';
+import { formatPeso } from '@/lib/orders';
 
 /**
  * The sheet that opens on "Buy Now" (and on "Add to Cart" when a product has
@@ -98,7 +99,7 @@ export default function ProductOptionsModal({ product, intent = 'cart', onClose,
           </div>
 
           <div className="min-w-0 flex-1 pr-10">
-            <p className="text-2xl font-bold text-blue-600">₱{price.toFixed(2)}</p>
+            <p className="text-2xl font-bold text-blue-600">₱{formatPeso(price)}</p>
             <p className="truncate font-semibold text-gray-900">{product.name}</p>
             <p className={`text-sm ${stock > 0 ? 'text-gray-500' : 'font-semibold text-red-600'}`}>
               {stock > 0 ? `${stock} available` : 'Sold out'}
@@ -189,7 +190,7 @@ export default function ProductOptionsModal({ product, intent = 'cart', onClose,
           {/* Total */}
           <div className="flex items-center justify-between border-t pt-4">
             <span className="text-sm font-semibold text-gray-700">Total</span>
-            <span className="text-2xl font-bold text-blue-600">₱{(price * quantity).toFixed(2)}</span>
+            <span className="text-2xl font-bold text-blue-600">₱{formatPeso((price * quantity))}</span>
           </div>
 
           <div className="flex flex-col gap-3 sm:flex-row">

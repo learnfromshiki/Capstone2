@@ -15,6 +15,7 @@ import {
   paymentLabel,
   runAutoConfirm,
   statusLabel,
+  formatPeso,
 } from '@/lib/orders';
 import { returnPagePath, startOnlinePayment } from '@/lib/xendit';
 import OnlinePaymentStatus from '@/components/shop/OnlinePaymentStatus';
@@ -1468,10 +1469,10 @@ export default function BuyerDashboard() {
                                       </div>
                                       <div className="mt-1 flex items-end justify-between gap-2">
                                         <span className="text-gray-500">
-                                          ₱{(Number(item.price) || 0).toFixed(2)} × {item.quantity}
+                                          ₱{formatPeso((Number(item.price) || 0))} × {item.quantity}
                                         </span>
                                         <span className="font-semibold text-gray-900">
-                                          ₱{(Number(item.price) * Number(item.quantity)).toFixed(2)}
+                                          ₱{formatPeso((Number(item.price) * Number(item.quantity)))}
                                         </span>
                                       </div>
                                     </div>
@@ -1495,18 +1496,18 @@ export default function BuyerDashboard() {
                             <div>
                               {(Number(order.shipping_fee) > 0 || Number(order.points_discount) > 0 || Number(order.voucher_discount) > 0) && (
                                 <p className="text-xs text-gray-500">
-                                  Items ₱{(Number(order.total_amount) - Number(order.shipping_fee) + (Number(order.points_discount) || 0) + (Number(order.voucher_discount) || 0)).toFixed(2)}
-                                  {Number(order.shipping_fee) > 0 && <> + delivery ₱{Number(order.shipping_fee).toFixed(2)}</>}
+                                  Items ₱{formatPeso((Number(order.total_amount) - Number(order.shipping_fee) + (Number(order.points_discount) || 0) + (Number(order.voucher_discount) || 0)))}
+                                  {Number(order.shipping_fee) > 0 && <> + delivery ₱{formatPeso(Number(order.shipping_fee))}</>}
                                   {Number(order.voucher_discount) > 0 && (
-                                    <> − voucher {order.voucher_code} (₱{Number(order.voucher_discount).toFixed(2)})</>
+                                    <> − voucher {order.voucher_code} (₱{formatPeso(Number(order.voucher_discount))})</>
                                   )}
                                   {Number(order.points_discount) > 0 && (
-                                    <> − {Number(order.points_redeemed).toLocaleString()} points (₱{Number(order.points_discount).toFixed(2)})</>
+                                    <> − {Number(order.points_redeemed).toLocaleString()} points (₱{formatPeso(Number(order.points_discount))})</>
                                   )}
                                 </p>
                               )}
                               <p className="text-sm text-gray-600">Total Amount</p>
-                              <p className="text-2xl font-bold text-blue-600">₱{Number(order.total_amount).toFixed(2)}</p>
+                              <p className="text-2xl font-bold text-blue-600">₱{formatPeso(Number(order.total_amount))}</p>
                             </div>
                             <div className="flex flex-col gap-2 text-sm text-gray-600 sm:items-end">
                               <p>Payment: <span className="font-semibold">{paymentLabel(order.payment_method, order)}</span></p>
@@ -1633,7 +1634,7 @@ export default function BuyerDashboard() {
                               </div>
                               <div className="p-3">
                                 <p className="line-clamp-2 min-h-[2.5rem] text-sm text-gray-900">{product.name}</p>
-                                <p className="mt-1 font-bold text-blue-600">₱{Number(product.price).toFixed(2)}</p>
+                                <p className="mt-1 font-bold text-blue-600">₱{formatPeso(Number(product.price))}</p>
                               </div>
                             </Link>
                             <button
@@ -1773,7 +1774,7 @@ export default function BuyerDashboard() {
                                   Sold out — remove it to check out
                                 </p>
                               )}
-                              <p className="font-bold text-blue-600">₱{Number(item.price).toFixed(2)}</p>
+                              <p className="font-bold text-blue-600">₱{formatPeso(Number(item.price))}</p>
                             </div>
 
                             <div className="flex items-center gap-3">
@@ -1801,7 +1802,7 @@ export default function BuyerDashboard() {
                               <div className="text-right">
                                 <p className="text-xs text-gray-500">Subtotal</p>
                                 <p className="font-bold text-gray-900">
-                                  ₱{((Number(item.price) || 0) * (Number(item.quantity) || 0)).toFixed(2)}
+                                  ₱{formatPeso(((Number(item.price) || 0) * (Number(item.quantity) || 0)))}
                                 </p>
                               </div>
 
@@ -1823,7 +1824,7 @@ export default function BuyerDashboard() {
                           <span className="text-lg font-semibold text-gray-900">
                             Total ({selectedCartItems.length} selected)
                           </span>
-                          <span className="text-2xl font-bold text-blue-600">₱{selectedCartTotal.toFixed(2)}</span>
+                          <span className="text-2xl font-bold text-blue-600">₱{formatPeso(selectedCartTotal)}</span>
                         </div>
 
                         <div className="mt-4 flex flex-col gap-3 sm:flex-row">
@@ -2054,7 +2055,7 @@ export default function BuyerDashboard() {
                                         <span className="font-mono font-semibold text-blue-600">
                                           {formatOrderNumber(purchase.orderId)}
                                         </span>{' '}
-                                        · {purchase.quantity} x ₱{purchase.price.toFixed(2)} · bought{' '}
+                                        · {purchase.quantity} x ₱{formatPeso(purchase.price)} · bought{' '}
                                         {new Date(purchase.orderDate).toLocaleDateString('en-PH', {
                                           dateStyle: 'medium',
                                         })}

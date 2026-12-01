@@ -93,22 +93,39 @@ export const ensureSellerProfile = async (user) => {
     const intent = readSellerIntent(user);
     if (!intent) return null;
 
-    const { data: created, error: createError } = await supabase
+    // Two sign-in paths (the sign-in itself and the auth listener) can both
+    // get here on a seller's first sign-in. "Do nothing if this user already
+    // has a shop" lets the second one through without a duplicate-key error,
+    // which used to make it report "no shop" and send the pending seller to
+    // the storefront instead of the approval page.
+    let { data: created, error: createError } = await supabase
       .from('shop_sellers')
-      .insert({
-        user_id: user.id,
-        business_name: intent.business_name,
-        contact_email: user.email,
-        contact_phone: intent.contact_phone,
-        address: intent.address,
-        is_approved: false,
-        is_active: true,
-      })
+      .upsert(
+        {
+          user_id: user.id,
+          business_name: intent.business_name,
+          contact_email: user.email,
+          contact_phone: intent.contact_phone,
+          address: intent.address,
+          is_approved: false,
+          is_active: true,
+        },
+        { onConflict: 'user_id', ignoreDuplicates: true }
+      )
       .select()
       .maybeSingle();
 
-    if (createError) {
-      console.error('Could not create the seller profile:', createError.message);
+    if (!createError && !created) {
+      // The other call created it first: use that shop.
+      ({ data: created, error: createError } = await supabase
+        .from('shop_sellers')
+        .select('*')
+        .eq('user_id', user.id)
+        .maybeSingle());
+    }
+
+    if (createError || !created) {
+      console.error('Could not create the seller profile:', createError?.message || 'no row returned');
       return null;
     }
 

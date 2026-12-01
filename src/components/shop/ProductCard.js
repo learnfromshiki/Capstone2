@@ -5,6 +5,7 @@ import LikeButton from './LikeButton';
 import Img from '@/components/ui/Img';
 import CategoryIcon from './CategoryIcon';
 import { formatSold, saleInfo } from '@/lib/shopFeatures';
+import { formatPeso } from '@/lib/orders';
 
 export default function ProductCard({
   product,
@@ -193,10 +194,10 @@ export default function ProductCard({
           <div>
             <p className="text-xs text-gray-500 mb-1">Price</p>
             <span className="text-2xl font-bold text-blue-700">
-              ₱{Number(product.price || 0).toFixed(2)}
+              ₱{formatPeso(Number(product.price || 0))}
             </span>
             {sale && (
-              <span className="ml-2 text-sm text-gray-400 line-through">₱{sale.original.toFixed(2)}</span>
+              <span className="ml-2 text-sm text-gray-400 line-through">₱{formatPeso(sale.original)}</span>
             )}
           </div>
           <div className="text-right">

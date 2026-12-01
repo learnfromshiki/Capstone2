@@ -100,3 +100,104 @@ drop policy if exists conversations_insert_participant on public.shop_conversati
 drop policy if exists conversations_insert_buyer on public.shop_conversations;
 drop policy if exists conversations_update_participants on public.shop_conversations;
 revoke insert, update, delete on public.shop_conversations from anon, authenticated;
+
+-- 5. Reviews: no forged shop replies or names -------------------------------------
+-- The insert rule checked the rating and the purchase, but every other column
+-- came from the browser. A buyer could post a review that already carried a
+-- "Shop reply" the shop never wrote, pre-hide it, back-date it, or sign it as
+-- someone else. Shop replies go through reply_to_review() and hiding through
+-- moderate_review(), so a new review starts clean and is signed with the
+-- buyer's own profile, exactly as the app already does.
+create or replace function public.guard_new_review()
+returns trigger
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $$
+declare
+  v_name text;
+  v_avatar text;
+begin
+  if auth.uid() is null or public.is_admin() then
+    return new;
+  end if;
+
+  select coalesce(nullif(btrim(p.full_name), ''), nullif(split_part(coalesce(p.email, ''), '@', 1), ''), 'Customer'),
+         p.avatar_url
+  into v_name, v_avatar
+  from profiles p
+  where p.id = auth.uid();
+
+  new.user_id := auth.uid();
+  new.reviewer_name := coalesce(v_name, 'Customer');
+  new.reviewer_avatar_url := v_avatar;
+  new.seller_reply := null;
+  new.seller_reply_at := null;
+  new.is_hidden := false;
+  new.created_at := now();
+  return new;
+end;
+$$;
+
+revoke execute on function public.guard_new_review() from public, anon, authenticated;
+
+drop trigger if exists guard_new_review on public.shop_reviews;
+create trigger guard_new_review
+  before insert on public.shop_reviews
+  for each row execute function public.guard_new_review();
+
+-- 6. Email: skip reserved test domains ----------------------------------------------
+-- Same as the send_app_email() in the email setup scripts, plus one check:
+-- addresses on reserved domains (.test, .example, .invalid, .localhost) can
+-- never receive mail, so they are skipped instead of bouncing through Brevo.
+create or replace function public.send_app_email(p_to_email text, p_to_name text, p_subject text, p_html text)
+returns void
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $$
+declare
+  v_key text := public.app_secret('brevo_api_key');
+  v_from_email text := coalesce(public.app_secret('mail_from_email'), '');
+  v_from_name text := coalesce(public.app_secret('mail_from_name'), 'CONNECT-Daet.ph');
+begin
+  if coalesce(v_key, '') = '' or coalesce(v_from_email, '') = '' then
+    return;
+  end if;
+
+  if coalesce(btrim(p_to_email), '') = '' then
+    return;
+  end if;
+
+  if lower(btrim(p_to_email)) ~ '\.(test|example|invalid|localhost)$' then
+    return;
+  end if;
+
+  if not exists (select 1 from pg_extension where extname = 'pg_net') then
+    raise notice 'pg_net is not enabled, so no email was sent to %', p_to_email;
+    return;
+  end if;
+
+  perform net.http_post(
+    url := 'https://api.brevo.com/v3/smtp/email',
+    headers := jsonb_build_object(
+      'Content-Type', 'application/json',
+      'accept', 'application/json',
+      'api-key', v_key
+    ),
+    body := jsonb_build_object(
+      'sender', jsonb_build_object('email', v_from_email, 'name', v_from_name),
+      'to', jsonb_build_array(
+        jsonb_build_object('email', p_to_email, 'name', coalesce(nullif(btrim(p_to_name), ''), p_to_email))
+      ),
+      'subject', p_subject,
+      'htmlContent', p_html
+    )
+  );
+exception
+  when others then
+    raise notice 'Could not send the email to %: %', p_to_email, sqlerrm;
+end;
+$$;
+
+revoke execute on function public.send_app_email(text, text, text, text) from public, anon, authenticated;
