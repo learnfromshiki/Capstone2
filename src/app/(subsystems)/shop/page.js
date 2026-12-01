@@ -50,6 +50,9 @@ export default function ShopPage() {
   const [sellers, setSellers] = useState({});
   const [cart, setCart] = useState([]);
   const [loading, setLoading] = useState(true);
+  // True when the product list could not be loaded (no connection, database
+  // down), so the page says so instead of claiming the shop is empty.
+  const [loadFailed, setLoadFailed] = useState(false);
   const [filter, setFilter] = useState('all');
   const [showCart, setShowCart] = useState(false);
   const [selectedProduct, setSelectedProduct] = useState(null);
@@ -343,6 +346,7 @@ export default function ShopPage() {
   }, [pendingProductId, products, showToast]);
 
   const fetchProducts = async () => {
+    setLoadFailed(false);
     try {
       // Check if Supabase client is configured
       if (!supabase) {
@@ -350,14 +354,6 @@ export default function ShopPage() {
         setLoading(false);
         return;
       }
-
-      const { data: productRows, error: productsError } = await supabase
-        .from('shop_products')
-        .select('*')
-        .eq('available', true)
-        .order('created_at', { ascending: false });
-
-      if (productsError) throw productsError;
 
       // Only products from approved, active, non-rejected sellers (plus
       // platform listings with no seller) may appear in the public catalog.
@@ -380,7 +376,21 @@ export default function ShopPage() {
         return result;
       };
 
-      const { data: sellerRows, error: sellersError } = await loadApprovedSellers();
+      // Products and shops do not depend on each other, so both are fetched at
+      // once: one round trip to the database instead of two.
+      const [productsResult, sellersResult] = await Promise.all([
+        supabase
+          .from('shop_products')
+          .select('*')
+          .eq('available', true)
+          .order('created_at', { ascending: false }),
+        loadApprovedSellers(),
+      ]);
+
+      const { data: productRows, error: productsError } = productsResult;
+      if (productsError) throw productsError;
+
+      const { data: sellerRows, error: sellersError } = sellersResult;
 
       if (sellersError) {
         console.error('Error loading approved sellers:', sellersError.message);
@@ -400,6 +410,7 @@ export default function ShopPage() {
 
     } catch (error) {
       console.error('Error fetching products:', error?.message || JSON.stringify(error));
+      setLoadFailed(true);
     } finally {
       setLoading(false);
     }
@@ -1112,6 +1123,7 @@ export default function ShopPage() {
               
               <button
                 onClick={() => setShowCart(!showCart)}
+                aria-label={cartItemCount > 0 ? `Cart, ${cartItemCount} ${cartItemCount === 1 ? 'item' : 'items'}` : 'Cart'}
                 className="relative flex min-h-[44px] items-center gap-2 rounded-lg bg-blue-600 px-3 text-white shadow-sm transition-all hover:bg-blue-700 hover:shadow sm:px-4"
               >
                 <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -1281,6 +1293,22 @@ export default function ShopPage() {
                 </div>
               </div>
             ))}
+          </div>
+        ) : loadFailed && products.length === 0 ? (
+          <div className="text-center py-16 bg-white rounded-2xl shadow-sm" role="alert">
+            <h3 className="text-xl font-bold text-gray-900 mb-2">We could not load the products</h3>
+            <p className="text-gray-500 mb-6">Please check your internet connection and try again.</p>
+            <button
+              type="button"
+              onClick={() => {
+                setLoading(true);
+                fetchProducts();
+                fetchCategories();
+              }}
+              className="inline-flex items-center gap-2 bg-blue-600 text-white px-6 py-3 rounded-lg font-semibold hover:bg-blue-700 transition-colors"
+            >
+              Try again
+            </button>
           </div>
         ) : filteredProducts.length === 0 ? (
           <div className="text-center py-16 bg-white rounded-2xl shadow-sm">
