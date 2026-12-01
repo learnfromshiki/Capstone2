@@ -18,7 +18,6 @@ import AddressFields from './AddressFields';
 import Img from '@/components/ui/Img';
 import { DEFAULT_CITY, DEFAULT_PROVINCE, formatAddress, parseAddress } from '@/lib/philippineAddresses';
 import { PHONE_HINT, describeNameProblem, describePhoneProblem, sanitizeName, sanitizePhone } from '@/lib/fieldRules';
-import { fetchShippingFee } from '@/lib/shipping';
 import { fetchShopNames } from '@/lib/shopNames';
 import { fetchOnlinePaymentEnabled, returnPagePath, startOnlinePayment } from '@/lib/xendit';
 
@@ -52,9 +51,6 @@ export default function CheckoutModal({
     street: '',
     landmark: '',
   });
-  // Delivery fee per shop: { [sellerId | 'platform']: fee }
-  const [shippingFees, setShippingFees] = useState({});
-  const shippingFee = Object.values(shippingFees).reduce((sum, fee) => sum + (Number(fee) || 0), 0);
   // The name of every shop in the basket: { [sellerId]: { business_name } }
   const [shopNames, setShopNames] = useState({});
   // Online payment through Xendit (GCash, Maya, cards, QR Ph, GrabPay...)
@@ -143,45 +139,6 @@ export default function CheckoutModal({
       cancelled = true;
     };
   }, [user]);
-
-  // The delivery fee for this address. Every shop delivers separately, so
-  // place_order() charges one fee per shop, each worked out on that shop's own
-  // subtotal (a free-delivery threshold applies per shop). The same is asked
-  // for here so the total the customer sees is the total they are charged.
-  const groupSubtotalsKey = JSON.stringify(
-    Object.entries(
-      (verifiedCart?.items || cart).reduce((groups, item) => {
-        const key = item.seller_id || 'platform';
-        groups[key] = (groups[key] || 0) + (Number(item.price) || 0) * (Number(item.quantity) || 0);
-        return groups;
-      }, {})
-    ).sort(([a], [b]) => a.localeCompare(b))
-  );
-
-  useEffect(() => {
-    let cancelled = false;
-    const groups = JSON.parse(groupSubtotalsKey);
-
-    // Picking up at the shop costs nothing to deliver.
-    if (isPickupOrder || !addressParts.province || groups.length === 0) {
-      setShippingFees({});
-      return undefined;
-    }
-
-    Promise.all(
-      groups.map(([key, subtotal]) =>
-        fetchShippingFee({ province: addressParts.province, city: addressParts.city, subtotal }).then(
-          (fee) => [key, fee]
-        )
-      )
-    ).then((entries) => {
-      if (!cancelled) setShippingFees(Object.fromEntries(entries));
-    });
-
-    return () => {
-      cancelled = true;
-    };
-  }, [addressParts.province, addressParts.city, groupSubtotalsKey, isPickupOrder]);
 
   // Offer online payment only when the server has Xendit keys, and make it
   // the default choice when it is there.
@@ -652,7 +609,7 @@ export default function CheckoutModal({
   const redemption = allocateRedemption(subtotalsBySeller, usePoints ? pointsBalance : 0);
   const redeemableNow = allocateRedemption(subtotalsBySeller, pointsBalance).total;
   const pointsDiscount = redemption.total * POINT_VALUE;
-  const amountDue = Math.max(0, summaryTotal + shippingFee - pointsDiscount);
+  const amountDue = Math.max(0, summaryTotal - pointsDiscount);
   // Points are earned on what is actually paid for the goods: after any
   // points spent (as place_order() records it).
   const deductionsBySeller = Object.fromEntries(
@@ -689,8 +646,7 @@ export default function CheckoutModal({
   ).map((group) => ({
     ...group,
     amount:
-      group.amount +
-      (Number(shippingFees[group.key]) || 0) -
+      group.amount -
       (Number(redemption.bySeller[group.key]) || 0) * POINT_VALUE,
   }));
 
@@ -1046,12 +1002,6 @@ export default function CheckoutModal({
                 <span className="text-gray-600">Items</span>
                 <span>₱{formatPeso(summaryTotal)}</span>
               </div>
-              <div className="flex justify-between text-sm">
-                <span className="text-gray-600">{isPickupOrder ? 'Store pickup' : 'Delivery'}</span>
-                <span className={shippingFee === 0 ? 'font-semibold text-green-600' : ''}>
-                  {shippingFee === 0 ? 'FREE' : `₱${formatPeso(shippingFee)}`}
-                </span>
-              </div>
               {pointsDiscount > 0 && (
                 <div className="flex justify-between text-sm">
                   <span className="text-gray-600">Reward points ({redemption.total.toLocaleString()} pts)</span>
@@ -1062,11 +1012,6 @@ export default function CheckoutModal({
                 <span>Total</span>
                 <span className="text-blue-600">₱{formatPeso(amountDue)}</span>
               </div>
-              {summaryItems.some((item) => item.seller_id) && shippingFee > 0 && (
-                <p className="mt-2 text-xs text-gray-500">
-                  Each shop delivers separately, so the fee applies once per shop.
-                </p>
-              )}
               {summaryPoints > 0 && (
                 <p className="mt-2 text-xs text-yellow-800">
                   You will earn about {summaryPoints} reward points once this order is {isPickupOrder ? 'picked up' : 'delivered'}.

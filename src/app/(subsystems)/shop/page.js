@@ -24,7 +24,6 @@ import Img from '@/components/ui/Img';
 import ReportDialog from '@/components/shop/ReportDialog';
 import { flushCart, loadCart, readLocalCart, saveCart } from '@/lib/cart';
 import { dashboardPathForRole, returnPathForRole } from '@/lib/roles';
-import { listShippingRates } from '@/lib/shipping';
 import { WISHLIST_EVENT, readWishlist, toggleWishlist } from '@/lib/wishlist';
 import {
   fetchFollowerCounts,
@@ -120,7 +119,6 @@ export default function ShopPage() {
   const [followerCounts, setFollowerCounts] = useState({});
   const [myFollows, setMyFollows] = useState(() => new Set());
   const [likedIds, setLikedIds] = useState([]);
-  const [freeShippingThreshold, setFreeShippingThreshold] = useState(null);
   // What is being reported (a product or a shop), while the report form is open
   const [reportTarget, setReportTarget] = useState(null);
   const [showAuthModal, setShowAuthModal] = useState(false);
@@ -155,17 +153,6 @@ export default function ShopPage() {
       setSoldCounts(sold);
       setFollowerCounts(followers);
     });
-    listShippingRates()
-      .then(({ rates }) => {
-        if (cancelled) return;
-        const active = (rates || []).filter((rate) => rate.is_active !== false);
-        const daet =
-          active.find((rate) => /^daet$/i.test(rate.city || '')) ||
-          active.find((rate) => /camarines norte/i.test(rate.province || '') && !rate.city) ||
-          active.find((rate) => !rate.province && !rate.city);
-        setFreeShippingThreshold(Number(daet?.free_threshold) > 0 ? Number(daet.free_threshold) : null);
-      })
-      .catch(() => {});
     return () => {
       cancelled = true;
     };
@@ -1382,7 +1369,6 @@ export default function ShopPage() {
         soldCounts={soldCounts}
         liked={Boolean(selectedProduct && likedIds.includes(selectedProduct.id))}
         onToggleLike={toggleLike}
-        freeShippingThreshold={freeShippingThreshold}
         moreFromShop={moreFromShop}
         similarProducts={similarProducts}
         onSelectProduct={setSelectedProduct}

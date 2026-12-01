@@ -90,7 +90,6 @@ export default function ProductDetailsModal({
   soldCounts = {},
   liked = false,
   onToggleLike,
-  freeShippingThreshold = null,
   moreFromShop = [],
   similarProducts = [],
   onSelectProduct,
@@ -399,13 +398,6 @@ export default function ProductDetailsModal({
                 {inStock ? `${stock} in stock` : 'Out of stock'}
               </span>
             </div>
-
-            {freeShippingThreshold > 0 && (
-              <p className="mb-4 flex items-center gap-2 text-sm text-green-700">
-                <span aria-hidden="true">🚚</span>
-                Free delivery within Daet on orders of ₱{Number(freeShippingThreshold).toLocaleString('en-PH')}+ from this shop
-              </p>
-            )}
 
             {(sellerInfo || product.artisan_name) && (
               <div className="space-y-2 mb-4 pb-4 border-b border-gray-100">
