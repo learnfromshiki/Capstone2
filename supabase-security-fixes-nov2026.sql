@@ -229,3 +229,17 @@ end;
 $$;
 
 revoke execute on function public.push_notification(uuid, text, text, text, text, text) from public, anon, authenticated;
+
+-- 8. Re-run after any later setup script ------------------------------------------
+-- Trigger functions created by later scripts (e.g. guard_order_status_rules)
+-- get the default public EXECUTE grant again. Run this block after any other
+-- supabase-*.sql file; it is harmless to repeat.
+do $$
+declare f record;
+begin
+  for f in select p.oid::regprocedure as sig from pg_proc p
+           where p.pronamespace = 'public'::regnamespace and p.prorettype = 'trigger'::regtype
+  loop
+    execute format('revoke execute on function %s from public, anon, authenticated', f.sig);
+  end loop;
+end $$;
