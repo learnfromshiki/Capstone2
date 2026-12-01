@@ -1148,7 +1148,7 @@ export default function ShopPage() {
       )}
 
       {/* Search and Filter Bar */}
-      <div className="bg-white border-b sticky top-16 z-40">
+      <div className="border-b bg-white sm:sticky sm:top-16 sm:z-40">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3">
           {/* Search Bar */}
           <div className="mb-3">
@@ -1161,7 +1161,7 @@ export default function ShopPage() {
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Search products by name..."
-                className="w-full min-h-[44px] rounded-xl border-2 border-gray-200 px-6 pl-12 text-sm transition-all focus:border-blue-500 focus:ring-2 focus:ring-blue-500"
+                className="w-full min-h-[44px] rounded-full border border-gray-300 bg-gray-50 px-6 pl-12 text-sm transition-all focus:border-blue-500 focus:bg-white focus:ring-2 focus:ring-blue-500"
               />
               <svg className="w-5 h-5 text-gray-400 absolute left-4 top-1/2 transform -translate-y-1/2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
@@ -1188,10 +1188,11 @@ export default function ShopPage() {
               <button
                 key={category.value}
                 onClick={() => setFilter(category.value)}
-                className={`flex min-h-[44px] flex-shrink-0 items-center gap-2 whitespace-nowrap rounded-lg px-4 font-medium transition-colors ${
+                aria-pressed={filter === category.value}
+                className={`flex min-h-[40px] flex-shrink-0 items-center gap-2 whitespace-nowrap rounded-full border px-4 font-medium transition-colors ${
                   filter === category.value
-                    ? 'bg-blue-600 text-white shadow-md ring-2 ring-blue-300'
-                    : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                    ? 'border-blue-600 bg-blue-600 text-white shadow-sm'
+                    : 'border-gray-200 bg-white text-gray-700 hover:border-gray-300 hover:bg-gray-50'
                 }`}
               >
                 <span aria-hidden="true" className="inline-flex w-5 justify-center text-base leading-none">
@@ -1205,7 +1206,7 @@ export default function ShopPage() {
           {/* Result count and sorting live in the sticky bar, so they stay
               reachable while scrolling through a long list of products. */}
           {!loading && (
-            <div className="mt-3 flex flex-col gap-2 border-t pt-3 sm:flex-row sm:items-center sm:justify-between">
+            <div className="mt-3 flex flex-col gap-3 border-t border-gray-100 pt-3 sm:flex-row sm:items-center sm:justify-between">
               <p className="text-sm text-gray-600">
                 Showing <span className="font-semibold text-gray-900">{filteredProducts.length}</span>{' '}
                 {filteredProducts.length === 1 ? 'product' : 'products'}
@@ -1214,15 +1215,15 @@ export default function ShopPage() {
               <div className="flex flex-wrap items-center gap-3">
                 {/* Price range */}
                 <div className="flex items-center gap-1.5 text-sm text-gray-700" role="group" aria-label="Price range">
-                  <span className="sr-only sm:not-sr-only">₱</span>
+                  <span className="text-gray-500">Price</span>
                   <input
                     type="text"
                     inputMode="decimal"
                     value={priceMin}
                     onChange={(e) => setPriceMin(cleanPrice(e.target.value))}
-                    placeholder="Min"
+                    placeholder="₱ Min"
                     aria-label="Minimum price"
-                    className="min-h-[44px] w-20 rounded-lg border-2 border-gray-200 px-2 text-sm focus:border-blue-500 focus:ring-2 focus:ring-blue-500"
+                    className="min-h-[40px] w-20 rounded-lg border border-gray-300 px-2.5 text-sm focus:border-blue-500 focus:ring-2 focus:ring-blue-500"
                   />
                   <span aria-hidden="true">–</span>
                   <input
@@ -1230,9 +1231,9 @@ export default function ShopPage() {
                     inputMode="decimal"
                     value={priceMax}
                     onChange={(e) => setPriceMax(cleanPrice(e.target.value))}
-                    placeholder="Max"
+                    placeholder="₱ Max"
                     aria-label="Maximum price"
-                    className="min-h-[44px] w-20 rounded-lg border-2 border-gray-200 px-2 text-sm focus:border-blue-500 focus:ring-2 focus:ring-blue-500"
+                    className="min-h-[40px] w-20 rounded-lg border border-gray-300 px-2.5 text-sm focus:border-blue-500 focus:ring-2 focus:ring-blue-500"
                   />
                   {priceFilterOn && (
                     <button
@@ -1247,7 +1248,7 @@ export default function ShopPage() {
                     </button>
                   )}
                 </div>
-                <label className="flex min-h-[44px] cursor-pointer items-center gap-2 text-sm text-gray-700">
+                <label className="flex min-h-[40px] cursor-pointer items-center gap-2 text-sm text-gray-700">
                   <input
                     type="checkbox"
                     checked={inStockOnly}
@@ -1261,7 +1262,7 @@ export default function ShopPage() {
                   <select
                     value={sortBy}
                     onChange={(e) => setSortBy(e.target.value)}
-                    className="min-h-[44px] rounded-lg border-2 border-gray-200 bg-white px-3 text-sm focus:border-blue-500 focus:ring-2 focus:ring-blue-500"
+                    className="min-h-[40px] rounded-lg border border-gray-300 bg-white px-3 text-sm focus:border-blue-500 focus:ring-2 focus:ring-blue-500"
                   >
                     <option value="newest">Newest</option>
                     <option value="sales">Top Sales</option>
@@ -1279,12 +1280,12 @@ export default function ShopPage() {
 
 
       {/* Products Grid */}
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-12">
+      <main className="max-w-7xl mx-auto px-4 pb-12 pt-6 sm:px-6 lg:px-8">
         {loading ? (
-          <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3" aria-busy="true" aria-label="Loading products">
+          <div className="grid grid-cols-2 gap-3 sm:gap-5 md:grid-cols-3 xl:grid-cols-4" aria-busy="true" aria-label="Loading products">
             {Array.from({ length: 8 }).map((_, i) => (
-              <div key={i} className="overflow-hidden rounded-xl border border-gray-200 bg-white">
-                <div className="skeleton aspect-[4/3] w-full" />
+              <div key={i} className="overflow-hidden rounded-2xl border border-gray-200 bg-white">
+                <div className="skeleton aspect-square w-full" />
                 <div className="space-y-3 p-4">
                   <div className="skeleton h-4 w-3/4 rounded" />
                   <div className="skeleton h-3 w-1/2 rounded" />
@@ -1379,7 +1380,7 @@ export default function ShopPage() {
                 </div>
               </section>
             )}
-          <div className="stagger-children grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+          <div className="stagger-children grid grid-cols-2 gap-3 sm:gap-5 md:grid-cols-3 xl:grid-cols-4">
             {filteredProducts.map((product) => (
               <ProductCard
                 key={product.id}
