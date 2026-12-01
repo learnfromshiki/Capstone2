@@ -716,20 +716,26 @@ export default function SellerDashboard() {
     // dropped without a word. A choice left completely empty is ignored.
     const options = [];
     for (const group of newProduct.options || []) {
-      const groupName = (group.name || '').trim();
       const items = (group.items || [])
         .map((item) => ({ label: (item.label || '').trim(), image: item.image || '' }))
         .filter((item) => item.label || item.image);
 
-      if (!groupName && items.length === 0) continue;
-      if (!groupName) {
-        showAlert('Please give each product choice a name, for example "Colour" or "Style".');
-        return;
-      }
-      if (items.some((item) => !item.label)) {
-        showAlert(`Please type a name under every photo in "${groupName}", for example "Brown".`);
-        return;
-      }
+      const typedName = (group.name || '').trim();
+      if (!typedName && items.length === 0) continue;
+      // Both names are optional: an unnamed choice is called "Variant", and an
+      // unnamed photo gets a numbered name ("Option 1") that buyers never need
+      // to read, since they pick it by its photo.
+      const groupName = typedName || 'Variant';
+      const taken = new Set(items.map((item) => item.label.toLowerCase()).filter(Boolean));
+      let counter = 0;
+      items.forEach((item) => {
+        if (item.label) return;
+        do {
+          counter += 1;
+        } while (taken.has(`option ${counter}`));
+        item.label = `Option ${counter}`;
+        taken.add(item.label.toLowerCase());
+      });
       if (items.length === 0) {
         showAlert(`Please add at least one option to "${groupName}", or remove that choice.`);
         return;
@@ -2797,8 +2803,8 @@ export default function SellerDashboard() {
                   <div>
                     <p className="text-sm font-semibold text-gray-900">Product Choices / Variants (optional)</p>
                     <p className="mt-1 text-xs text-gray-500">
-                      For a product that comes in different colours, styles or sizes. Add a photo and a name for each
-                      variant; buyers pick one by tapping its photo.
+                      For a product that comes in different colours, styles or sizes. Add a photo for each
+                      variant (a name is optional); buyers pick one by tapping its photo.
                     </p>
                   </div>
                   <button
@@ -2823,7 +2829,7 @@ export default function SellerDashboard() {
                             type="text"
                             value={group.name}
                             onChange={(e) => updateOptionGroup(index, { name: e.target.value })}
-                            placeholder="Choice name, e.g. Colour or Style"
+                            placeholder="Choice name (optional), e.g. Colour"
                             aria-label="Choice name"
                             maxLength={30}
                             className="min-h-[44px] flex-1 rounded-lg border-2 px-3 text-sm focus:ring-2 focus:ring-blue-500"
@@ -2878,7 +2884,7 @@ export default function SellerDashboard() {
                                   type="text"
                                   value={item.label}
                                   onChange={(e) => updateOptionItem(index, itemIndex, { label: e.target.value })}
-                                  placeholder="e.g. Brown"
+                                  placeholder="Name (optional)"
                                   aria-label={`Name of option ${itemIndex + 1}`}
                                   maxLength={30}
                                   className="mt-2 min-h-[36px] w-24 rounded-md border-2 px-2 text-xs focus:ring-2 focus:ring-blue-500"
