@@ -128,7 +128,13 @@ export default function ProductOptionsModal({ product, intent = 'cart', onClose,
                       type="button"
                       onClick={() => {
                         setError('');
-                        setSelected((current) => ({ ...current, [group.name]: optionValue }));
+                        // Tapping the picked option again unpicks it
+                        setSelected((current) => {
+                          const next = { ...current };
+                          if (next[group.name] === optionValue) delete next[group.name];
+                          else next[group.name] = optionValue;
+                          return next;
+                        });
                       }}
                       aria-pressed={active}
                       className={`flex min-h-[44px] items-center gap-2 rounded-xl border-2 text-sm font-medium transition-colors ${

@@ -723,17 +723,15 @@ export default function SellerDashboard() {
       const typedName = (group.name || '').trim();
       if (!typedName && items.length === 0) continue;
       // Both names are optional: an unnamed choice is called "Variant", and an
-      // unnamed photo gets a numbered name ("Option 1") that buyers never need
-      // to read, since they pick it by its photo.
+      // unnamed photo is named by its place in the row ("Variant 1" for the
+      // first card, "Variant 2" for the second), since buyers pick it by photo.
       const groupName = typedName || 'Variant';
       const taken = new Set(items.map((item) => item.label.toLowerCase()).filter(Boolean));
-      let counter = 0;
-      items.forEach((item) => {
+      items.forEach((item, position) => {
         if (item.label) return;
-        do {
-          counter += 1;
-        } while (taken.has(`option ${counter}`));
-        item.label = `Option ${counter}`;
+        let number = position + 1;
+        while (taken.has(`variant ${number}`)) number += 1;
+        item.label = `Variant ${number}`;
         taken.add(item.label.toLowerCase());
       });
       if (items.length === 0) {
@@ -923,11 +921,16 @@ export default function SellerDashboard() {
   // In the form each choice is { name, items: [{ label, image }] }: one card
   // per variant with its own photo, e.g. Colour -> Brown (photo), Beige (photo).
   // It is turned into the stored { name, values, images } shape on save.
+  // The first choice starts with the product's own cover photo as variant 1,
+  // so buyers can still pick the bag in the main photo next to the others.
   const addOptionGroup = () =>
-    setNewProduct((prev) => ({
-      ...prev,
-      options: [...(prev.options || []), { name: '', items: [{ label: '', image: '' }, { label: '', image: '' }] }],
-    }));
+    setNewProduct((prev) => {
+      const firstChoice = (prev.options || []).length === 0 && prev.image_url;
+      const items = firstChoice
+        ? [{ label: '', image: prev.image_url }, { label: '', image: '' }]
+        : [{ label: '', image: '' }, { label: '', image: '' }];
+      return { ...prev, options: [...(prev.options || []), { name: '', items }] };
+    });
 
   const updateOptionGroup = (index, patch) =>
     setNewProduct((prev) => ({

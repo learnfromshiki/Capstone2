@@ -262,9 +262,21 @@ export default function ProductDetailsModal({
 
   const choiceGroups = readOptions(product);
 
-  /** Pick one variant; its photo (if any) becomes the big picture. */
+  /**
+   * Pick one variant; its photo (if any) becomes the big picture. Tapping the
+   * picked one again unpicks it and goes back to the cover photo.
+   */
   const pickChoice = (group, value) => {
     setChoiceError('');
+    if (selected[group.name] === value) {
+      setSelected((current) => {
+        const next = { ...current };
+        delete next[group.name];
+        return next;
+      });
+      setActiveImage(0);
+      return;
+    }
     setSelected((current) => ({ ...current, [group.name]: value }));
     const photo = group.images[value];
     if (photo && gallery.includes(photo)) setActiveImage(gallery.indexOf(photo));
@@ -491,7 +503,7 @@ export default function ProductDetailsModal({
                     <p className="mb-2 text-sm font-semibold text-gray-700">
                       {group.name}
                       {selected[group.name] && (
-                        <span className="ml-1 font-normal text-gray-500">: {selected[group.name]}</span>
+                        <span className="font-normal text-gray-500">: {selected[group.name]}</span>
                       )}
                     </p>
                     <div className="flex flex-wrap gap-2">
