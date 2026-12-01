@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 // Shares the storefront client: sessions are per tab, so signing in as an admin
 // from the shop carries into this page instead of asking for the password again.
 import { supabase, clearStoredSession, startAdminSession } from '@/lib/supabaseClient';
@@ -226,6 +226,7 @@ export default function ShopAdminPage() {
 
   // Return / refund requests across the marketplace, by order
   const [returnRequests, setReturnRequests] = useState({});
+  const fetchSequence = useRef(0);
   const loadReturnRequests = useCallback(async () => {
     setReturnRequests(await fetchReturnRequests());
   }, []);
@@ -529,6 +530,11 @@ export default function ShopAdminPage() {
   };
 
   const fetchData = async () => {
+    // Loads can finish out of order (a slow dashboard load after the Orders
+    // tab's, or a live-update reload started from an older tab). Only the
+    // newest load may write to the screen.
+    const requestId = ++fetchSequence.current;
+    const isStale = () => requestId !== fetchSequence.current;
     setLoading(true);
     try {
       if (activeTab === 'dashboard') {
@@ -539,6 +545,7 @@ export default function ShopAdminPage() {
           supabase.from('shop_sellers').select('is_approved, is_rejected, user_id', { count: 'exact' }),
           supabase.from('shop_orders').select('*, shop_order_items(*)').order('created_at', { ascending: false }).limit(10)
         ]);
+        if (isStale()) return;
 
         // Cancelled orders are refunds, not revenue
         const paidOrders = ordersRes.data?.filter(isCountedSale) || [];
@@ -587,6 +594,7 @@ export default function ShopAdminPage() {
           .order('created_at', { ascending: false });
 
         if (error) throw error;
+        if (isStale()) return;
         setSellers(data || []);
       } else if (activeTab === 'customers') {
         const [profilesRes, sellerRowsRes] = await Promise.all([
@@ -595,6 +603,7 @@ export default function ShopAdminPage() {
         ]);
 
         if (profilesRes.error) throw profilesRes.error;
+        if (isStale()) return;
 
         // A customer is a profile that is neither an admin nor a seller account
         const sellerUserIds = new Set(
@@ -614,6 +623,7 @@ export default function ShopAdminPage() {
           .order('created_at', { ascending: false });
 
         if (error) throw error;
+        if (isStale()) return;
         // Products a seller deleted but past orders still point to are kept,
         // archived; they are not part of the catalogue any more.
         setProducts((data || []).filter((product) => !isArchived(product)));
@@ -624,6 +634,7 @@ export default function ShopAdminPage() {
           .order('display_order', { ascending: true });
 
         if (error) throw error;
+        if (isStale()) return;
         setCategories(data || []);
       } else {
         // Orders shipped long enough ago count as received (see AUTO_CONFIRM_DAYS).
@@ -634,14 +645,15 @@ export default function ShopAdminPage() {
           .order('created_at', { ascending: false });
 
         if (error) throw error;
+        if (isStale()) return;
         setOrders(data || []);
         // Keep the sidebar badge in sync when the orders tab loads
         setStats((prev) => ({ ...prev, totalOrders: data?.length || 0 }));
       }
     } catch (error) {
-      console.error('Error fetching data:', error);
+      if (!isStale()) console.error('Error fetching data:', error);
     } finally {
-      setLoading(false);
+      if (!isStale()) setLoading(false);
     }
   };
 
@@ -1015,7 +1027,16 @@ export default function ShopAdminPage() {
     setReportLoading(type);
 
     try {
-      const salesOrders = orders.filter(isCountedSale);
+      // A report must cover every order, so it is built from a fresh read of
+      // the database, never from whatever the open tab happened to load (the
+      // dashboard keeps only the 10 most recent orders).
+      const { data: allOrderRows, error: allOrdersError } = await supabase
+        .from('shop_orders')
+        .select('*, shop_order_items(*)')
+        .order('created_at', { ascending: false });
+      if (allOrdersError) throw allOrdersError;
+      const allOrders = allOrderRows || [];
+      const salesOrders = allOrders.filter(isCountedSale);
       let rows = [];
 
       if (type === 'sales') {
@@ -1152,7 +1173,7 @@ export default function ShopAdminPage() {
         const statuses = ['pending', 'confirmed', 'processing', 'shipped', 'delivered', 'cancelled'];
 
         rows = statuses.map((status) => {
-          const matching = orders.filter((order) => order.status === status);
+          const matching = allOrders.filter((order) => order.status === status);
           return {
             status: status.charAt(0).toUpperCase() + status.slice(1),
             orders: matching.length,
