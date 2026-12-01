@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
-import { describeSelection, missingChoices, readOptions } from '@/lib/productOptions';
+import { describeSelection, missingChoices, readOptions, variantImage } from '@/lib/productOptions';
 import Img from '@/components/ui/Img';
 import { formatPeso } from '@/lib/orders';
 
@@ -69,6 +69,8 @@ export default function ProductOptionsModal({ product, intent = 'cart', onClose,
   };
 
   const summary = describeSelection(selected);
+  // The picked variant's own photo, if the seller added one
+  const shownImage = variantImage(product, selected) || product.image_url;
 
   return (
     <div className="modal-backdrop fixed inset-0 z-[80] flex items-end justify-center bg-black/60 p-0 backdrop-blur-sm sm:items-center sm:p-4">
@@ -91,8 +93,8 @@ export default function ProductOptionsModal({ product, intent = 'cart', onClose,
           </button>
 
           <div className="h-24 w-24 flex-shrink-0 overflow-hidden rounded-xl bg-gray-100">
-            {product.image_url ? (
-              <Img src={product.image_url} alt={product.name} className="h-full w-full object-cover" />
+            {shownImage ? (
+              <Img src={shownImage} alt={summary ? `${product.name} (${summary})` : product.name} className="h-full w-full object-cover" />
             ) : (
               <div className="flex h-full items-center justify-center text-xs text-gray-400">No image</div>
             )}
@@ -119,6 +121,7 @@ export default function ProductOptionsModal({ product, intent = 'cart', onClose,
               <div className="flex flex-wrap gap-2">
                 {group.values.map((optionValue) => {
                   const active = selected[group.name] === optionValue;
+                  const photo = group.images[optionValue];
                   return (
                     <button
                       key={optionValue}
@@ -128,12 +131,17 @@ export default function ProductOptionsModal({ product, intent = 'cart', onClose,
                         setSelected((current) => ({ ...current, [group.name]: optionValue }));
                       }}
                       aria-pressed={active}
-                      className={`min-h-[44px] rounded-xl border-2 px-4 text-sm font-medium transition-colors ${
+                      className={`flex min-h-[44px] items-center gap-2 rounded-xl border-2 text-sm font-medium transition-colors ${
+                        photo ? 'py-1 pl-1 pr-3' : 'px-4'
+                      } ${
                         active
                           ? 'border-blue-600 bg-blue-50 text-blue-700'
                           : 'border-gray-200 text-gray-700 hover:border-gray-300'
                       }`}
                     >
+                      {photo && (
+                        <Img src={photo} alt="" width={96} className="h-9 w-9 flex-shrink-0 rounded-lg object-cover" />
+                      )}
                       {optionValue}
                     </button>
                   );

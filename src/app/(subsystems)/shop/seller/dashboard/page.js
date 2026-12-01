@@ -39,7 +39,7 @@ import PaymentProof from '@/components/shop/PaymentProof';
 import ReturnRequestPanel from '@/components/shop/ReturnRequestPanel';
 import { fetchReturnRequests } from '@/lib/returns';
 import { fetchProfileRow, joinName, splitName } from '@/lib/profile';
-import { describeSelection, readOptions } from '@/lib/productOptions';
+import { cleanImages, describeSelection, readOptions } from '@/lib/productOptions';
 import ChatPanel from '@/components/shop/ChatPanel';
 import { countUnread, messageCustomer } from '@/lib/messages';
 import NotificationCenter from '@/components/ui/NotificationCenter';
@@ -181,6 +181,8 @@ export default function SellerDashboard() {
   // A product a notification pointed at, so its reviews open on arrival
   const [highlightProductId, setHighlightProductId] = useState(null);
   const [uploadingImage, setUploadingImage] = useState(false);
+  // "groupIndex:value" of the variant photo being uploaded, if any
+  const [uploadingVariant, setUploadingVariant] = useState('');
   const [imagePreview, setImagePreview] = useState('');
   const [uploadingLogo, setUploadingLogo] = useState(false);
   const [savingProfile, setSavingProfile] = useState(false);
@@ -715,12 +717,13 @@ export default function SellerDashboard() {
     try {
       // Keep only complete groups: a name and at least one value.
       const options = (newProduct.options || [])
-        .map((group) => ({
-          name: (group.name || '').trim(),
-          values: (Array.isArray(group.values) ? group.values : [])
+        .map((group) => {
+          const values = (Array.isArray(group.values) ? group.values : [])
             .map((value) => String(value).trim())
-            .filter(Boolean),
-        }))
+            .filter(Boolean);
+          // A photo per value is optional (e.g. the brown bag, the beige bag).
+          return { name: (group.name || '').trim(), values, images: cleanImages(group.images, values) };
+        })
         .filter((group) => group.name && group.values.length > 0);
 
       // The cover photo leads the gallery, so the order on screen matches.
@@ -898,6 +901,39 @@ export default function SellerDashboard() {
       ...prev,
       options: (prev.options || []).map((group, i) => (i === index ? { ...group, ...patch } : group)),
     }));
+
+  /** Upload the photo of one variant (e.g. Colour: Brown), or clear it when no file is given. */
+  const setVariantImage = async (index, value, file) => {
+    if (!file) {
+      setNewProduct((prev) => ({
+        ...prev,
+        options: (prev.options || []).map((group, i) => {
+          if (i !== index) return group;
+          const images = { ...(group.images || {}) };
+          delete images[value];
+          return { ...group, images };
+        }),
+      }));
+      return;
+    }
+
+    setUploadingVariant(`${index}:${value}`);
+    try {
+      const { url, error } = await uploadProductImage(file);
+      if (error) throw error;
+      setNewProduct((prev) => ({
+        ...prev,
+        options: (prev.options || []).map((group, i) =>
+          i === index ? { ...group, images: { ...(group.images || {}), [value]: url } } : group
+        ),
+      }));
+    } catch (error) {
+      console.error('Error uploading variant photo:', error);
+      showAlert('Failed to upload the photo: ' + (error.message || 'unknown error'));
+    } finally {
+      setUploadingVariant('');
+    }
+  };
 
   const removeOptionGroup = (index) =>
     setNewProduct((prev) => ({
@@ -2772,17 +2808,58 @@ export default function SellerDashboard() {
                           className="mt-2 min-h-[44px] w-full rounded-lg border-2 px-3 text-sm focus:ring-2 focus:ring-blue-500"
                         />
 
-                        {(group.values || []).filter(Boolean).length > 0 && (
-                          <div className="mt-2 flex flex-wrap gap-1.5">
-                            {group.values.filter(Boolean).map((value, valueIndex) => (
-                              <span
-                                key={valueIndex}
-                                className="rounded-full bg-white px-3 py-1 text-xs font-medium text-gray-700 shadow-sm"
-                              >
-                                {value.trim()}
-                              </span>
-                            ))}
-                          </div>
+                        {(group.values || []).filter((value) => value.trim()).length > 0 && (
+                          <>
+                            <p className="mt-3 text-xs text-gray-500">
+                              Photo per option (optional): buyers see it when they pick that option.
+                            </p>
+                            <div className="mt-2 flex flex-wrap gap-3">
+                              {[...new Set(group.values.map((value) => value.trim()).filter(Boolean))].map((value) => {
+                                const photo = group.images?.[value];
+                                const busy = uploadingVariant === `${index}:${value}`;
+
+                                return (
+                                  <div key={value} className="w-24">
+                                    <label
+                                      className={`relative flex h-24 w-24 cursor-pointer items-center justify-center overflow-hidden rounded-lg border-2 bg-white ${
+                                        photo ? 'border-gray-200' : 'border-dashed border-gray-300 hover:border-blue-400'
+                                      }`}
+                                    >
+                                      {photo ? (
+                                        <Img src={photo} alt={value} className="h-full w-full object-cover" />
+                                      ) : (
+                                        <span className="px-1 text-center text-[11px] font-semibold text-blue-600">
+                                          {busy ? 'Uploading...' : '+ Photo'}
+                                        </span>
+                                      )}
+                                      <input
+                                        type="file"
+                                        accept="image/*"
+                                        className="sr-only"
+                                        aria-label={`Photo for ${value}`}
+                                        disabled={busy}
+                                        onChange={(e) => {
+                                          const file = e.target.files?.[0];
+                                          e.target.value = '';
+                                          if (file) setVariantImage(index, value, file);
+                                        }}
+                                      />
+                                    </label>
+                                    <p className="mt-1 truncate text-center text-xs font-medium text-gray-700">{value}</p>
+                                    {photo && (
+                                      <button
+                                        type="button"
+                                        onClick={() => setVariantImage(index, value, null)}
+                                        className="mt-1 w-full rounded-md bg-red-50 py-1 text-[11px] font-semibold text-red-600 hover:bg-red-100"
+                                      >
+                                        Remove photo
+                                      </button>
+                                    )}
+                                  </div>
+                                );
+                              })}
+                            </div>
+                          </>
                         )}
                       </div>
                     ))}

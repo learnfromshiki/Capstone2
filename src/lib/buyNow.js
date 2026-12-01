@@ -1,4 +1,4 @@
-import { cartLineId } from './productOptions';
+import { cartLineId, variantImage } from './productOptions';
 
 /**
  * "Buy Now" buys one item straight away, without touching the cart.
@@ -14,6 +14,7 @@ export const storeBuyNow = (userId, product, quantity = 1, selectedOptions = {})
 
   const line = {
     ...product,
+    image_url: variantImage(product, selectedOptions) || product.image_url,
     productId: product.id,
     lineId: cartLineId(product.id, selectedOptions),
     selectedOptions,

@@ -14,7 +14,7 @@ import Avatar from '@/components/ui/Avatar';
 import { uploadPhotos } from '@/lib/attachments';
 import ShopProfileModal from '@/components/shop/ShopProfileModal';
 import ProductOptionsModal from '@/components/shop/ProductOptionsModal';
-import { cartLineId, describeSelection, hasOptions } from '@/lib/productOptions';
+import { cartLineId, describeSelection, hasOptions, variantImage } from '@/lib/productOptions';
 import { countUnread, openConversation } from '@/lib/messages';
 import NavBadge from '@/components/ui/NavBadge';
 import useLiveBadges from '@/lib/useLiveBadges';
@@ -687,7 +687,7 @@ export default function ShopPage() {
               name: product.name,
               price: product.price,
               stock,
-              image_url: product.image_url,
+              image_url: variantImage(product, item.selectedOptions) || product.image_url,
               seller_id: product.seller_id,
               quantity,
             }
@@ -751,6 +751,8 @@ export default function ShopPage() {
         ...prevCart,
         {
           ...product,
+          // The picked variant's own photo, so the cart shows the right bag
+          image_url: variantImage(product, selectedOptions) || product.image_url,
           lineId,
           productId: product.id,
           selectedOptions,

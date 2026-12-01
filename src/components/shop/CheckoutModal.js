@@ -13,7 +13,7 @@ import {
   POINT_VALUE,
   formatPeso,
 } from '@/lib/orders';
-import { describeSelection } from '@/lib/productOptions';
+import { describeSelection, variantImage } from '@/lib/productOptions';
 import AddressFields from './AddressFields';
 import Img from '@/components/ui/Img';
 import { DEFAULT_CITY, DEFAULT_PROVINCE, formatAddress, parseAddress } from '@/lib/philippineAddresses';
@@ -320,7 +320,7 @@ export default function CheckoutModal({
     const uniqueIds = [...new Set(normalized.map((item) => item.id))];
     const { data: products, error: productsError } = await supabase
       .from('shop_products')
-      .select('id, name, price, stock, available, seller_id, image_url')
+      .select('id, name, price, stock, available, seller_id, image_url, options')
       .in('id', uniqueIds);
 
     if (productsError) throw productsError;
@@ -392,7 +392,7 @@ export default function CheckoutModal({
         selectedOptions: item.selectedOptions,
         name: product.name,
         // Kept for the order summary photos
-        image_url: product.image_url || item.image_url || null,
+        image_url: variantImage(product, item.selectedOptions) || product.image_url || item.image_url || null,
         sellerName: item.sellerName,
         seller_id: product.seller_id || null,
         price,

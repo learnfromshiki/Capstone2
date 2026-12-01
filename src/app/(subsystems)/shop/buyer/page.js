@@ -23,7 +23,7 @@ import ChangePasswordCard from '@/components/ChangePasswordCard';
 import { joinName, splitName } from '@/lib/profile';
 import { ROLE_LABELS, signInPathFor } from '@/lib/roles';
 import { useDialog } from '@/components/ui/Dialog';
-import { cartLineId, describeSelection } from '@/lib/productOptions';
+import { cartLineId, describeSelection, variantImage } from '@/lib/productOptions';
 import ChatPanel from '@/components/shop/ChatPanel';
 import { countUnread } from '@/lib/messages';
 import NavBadge from '@/components/ui/NavBadge';
@@ -444,7 +444,7 @@ export default function BuyerDashboard() {
 
       const { data, error } = await supabase
         .from('shop_products')
-        .select('id, name, price, stock, image_url, available, seller_id')
+        .select('id, name, price, stock, image_url, available, seller_id, options')
         .in('id', ids);
 
       if (cancelled || error) return;
@@ -466,7 +466,7 @@ export default function BuyerDashboard() {
           name: product.name,
           price: product.price,
           stock,
-          image_url: product.image_url,
+          image_url: variantImage(product, item.selectedOptions) || product.image_url,
           seller_id: product.seller_id,
           quantity,
         };
@@ -861,7 +861,7 @@ export default function BuyerDashboard() {
     try {
       const { data, error } = await supabase
         .from('shop_products')
-        .select('id, name, price, stock, image_url, available, seller_id')
+        .select('id, name, price, stock, image_url, available, seller_id, options')
         .in('id', [...new Set(items.map((item) => item.product_id))]);
       if (error) throw error;
 
@@ -893,7 +893,7 @@ export default function BuyerDashboard() {
             name: product.name,
             price: product.price,
             stock,
-            image_url: product.image_url,
+            image_url: variantImage(product, selectedOptions) || product.image_url,
             seller_id: product.seller_id,
             quantity: Math.min(stock, Number(item.quantity) || 1),
           });

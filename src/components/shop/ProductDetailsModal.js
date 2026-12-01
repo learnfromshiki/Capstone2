@@ -8,6 +8,7 @@ import Img from '@/components/ui/Img';
 import CameraButton from '@/components/ui/CameraButton';
 import { formatSold, saleInfo, shareProduct } from '@/lib/shopFeatures';
 import { formatPeso } from '@/lib/orders';
+import { readOptions } from '@/lib/productOptions';
 
 /** A row of small product tiles: "More from this shop", "You may also like". */
 function ProductStrip({ title, items, onSelect, soldCounts = {} }) {
@@ -145,10 +146,12 @@ export default function ProductDetailsModal({
 
   if (!product) return null;
 
-  // The cover photo leads, then any extra photos the seller uploaded.
+  // The cover photo leads, then any extra photos the seller uploaded, then the
+  // photos of each variant (e.g. the brown bag and the beige bag).
   const gallery = [
     product.image_url,
     ...(Array.isArray(product.images) ? product.images : []),
+    ...readOptions(product).flatMap((group) => Object.values(group.images)),
   ].filter((url, index, all) => url && all.indexOf(url) === index);
 
   const stock = Number(product.stock) || 0;
