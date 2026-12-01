@@ -89,7 +89,7 @@ export default function ReturnRequestDialog({ order, orderNumber, onSubmit, onCl
         </h2>
         <p className="mt-1 text-sm text-gray-600">
           {isReturn
-            ? `You can ask for a return within ${RETURN_DAYS} days of delivery. The shop reviews it, then you get your money back once it is approved.`
+            ? `You can ask for a return within ${RETURN_DAYS} days of delivery. The shop reviews it and, if it is approved, tells you where to send the item back (or refunds you without a return). Your money is returned once the shop receives the item.`
             : 'This order was already paid online. Once the shop approves, it is cancelled and your payment is returned.'}
         </p>
 

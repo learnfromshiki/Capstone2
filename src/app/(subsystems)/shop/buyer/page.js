@@ -1193,8 +1193,9 @@ export default function BuyerDashboard() {
                   ) : (
                     <NavBadge
                       count={
-                        liveCounts?.orders_to_receive ??
-                        orders.filter((order) => ['confirmed', 'processing', 'shipped'].includes(order.status)).length
+                        (liveCounts?.orders_to_receive ??
+                          orders.filter((order) => ['confirmed', 'processing', 'shipped'].includes(order.status)).length) +
+                        (Number(liveCounts?.returns_to_send) || 0)
                       }
                       tone="blue"
                       label="orders on the way"

@@ -253,7 +253,11 @@ export default function SellerDashboard() {
       if (tab) setActiveTab(tab);
       if (conversation) setOpenConversationId(conversation);
       if (product) setHighlightProductId(product);
-      if (order) setSearchQuery(order);
+      if (order) {
+        setSearchQuery(order);
+        // Show the order whatever stage it is in (a return is on a delivered one).
+        setOrderStage('all');
+      }
     } catch (error) {
       console.error('Could not read the requested tab:', error);
     }
@@ -1082,8 +1086,10 @@ export default function SellerDashboard() {
 
       // Search is how this dashboard narrows a long list, so pointing it at
       // the order number puts that one order on screen on its own.
-      if (order) setSearchQuery(order);
-      else if (!product) setSearchQuery('');
+      if (order) {
+        setSearchQuery(order);
+        setOrderStage('all');
+      } else if (!product) setSearchQuery('');
     } catch (error) {
       console.warn('Could not follow that notification:', error);
     }
@@ -1239,9 +1245,15 @@ export default function SellerDashboard() {
 
   // Sidebar badges: what is waiting for this shop. Live counts when
   // nav_badge_counts() is installed, the dashboard's own lists otherwise.
+  // Return requests to answer and returned parcels to confirm count too.
+  const openReturns = Object.values(returnRequests).filter((request) =>
+    ['requested', 'returning'].includes(request.status)
+  ).length;
   const badgeOrders = liveCounts
-    ? (Number(liveCounts.orders_new) || 0) + (Number(liveCounts.orders_to_ship) || 0)
-    : newOrders.length + toShip.length;
+    ? (Number(liveCounts.orders_new) || 0) +
+      (Number(liveCounts.orders_to_ship) || 0) +
+      (Number(liveCounts.returns_to_handle ?? openReturns) || 0)
+    : newOrders.length + toShip.length + openReturns;
   const badgeOutOfStock = liveCounts?.out_of_stock ?? outOfStock.length;
   const tabBadges = {
     products: { count: badgeOutOfStock, tone: 'amber', label: 'products out of stock' },
@@ -2295,6 +2307,7 @@ export default function SellerDashboard() {
                     request={returnRequests[order.id]}
                     order={order}
                     role="seller"
+                    defaultReturnAddress={seller?.address || ''}
                     onChanged={async () => {
                       await loadReturnRequests();
                       fetchData();

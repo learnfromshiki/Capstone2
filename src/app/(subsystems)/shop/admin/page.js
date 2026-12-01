@@ -1348,7 +1348,11 @@ export default function ShopAdminPage() {
   // Sidebar badges: live counts when nav_badge_counts() is installed, the
   // bell's own counts otherwise. Each one is something waiting for the admin,
   // so it goes down as soon as it is handled.
-  const badgeOrders = liveCounts?.orders_to_handle ?? notices.pendingOrders + notices.preparingOrders;
+  // Orders to move on, plus return disputes and online refunds to send
+  const badgeOrders =
+    liveCounts?.orders_to_handle !== undefined
+      ? (Number(liveCounts.orders_to_handle) || 0) + (Number(liveCounts.returns_to_handle) || 0)
+      : notices.pendingOrders + notices.preparingOrders;
   const badgePendingSellers = liveCounts?.pending_sellers ?? notices.pendingSellers;
   const badgeOutOfStock = liveCounts?.out_of_stock ?? notices.outOfStock;
 
