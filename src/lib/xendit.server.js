@@ -55,7 +55,7 @@ export const userFromRequest = async (request, admin) => {
 };
 
 /** Call the Xendit API with the secret key (HTTP Basic, key as username). */
-export const xenditRequest = async (path, { method = 'GET', body } = {}) => {
+export const xenditRequest = async (path, { method = 'GET', body, headers = {} } = {}) => {
   const auth = Buffer.from(`${process.env.XENDIT_SECRET_KEY}:`).toString('base64');
   const response = await fetch(`${XENDIT_API}${path}`, {
     method,
@@ -63,6 +63,7 @@ export const xenditRequest = async (path, { method = 'GET', body } = {}) => {
       accept: 'application/json',
       'content-type': 'application/json',
       authorization: `Basic ${auth}`,
+      ...headers,
     },
     body: body ? JSON.stringify(body) : undefined,
     cache: 'no-store',
@@ -90,6 +91,44 @@ export const getSession = (sessionId) => xenditRequest(`/sessions/${encodeURICom
 
 export const cancelSession = (sessionId) =>
   xenditRequest(`/sessions/${encodeURIComponent(sessionId)}/cancel`, { method: 'POST' });
+
+// Refunds API v3 (docs.xendit.co/apidocs/create-a-refund). It takes the
+// payment id ("py-...") that xendit_mark_checkout_paid() stores in
+// shop_orders.payment_reference.
+const REFUNDS_API_VERSION = { 'api-version': '2024-11-11' };
+
+/**
+ * Ask Xendit to refund a payment. reference_id is our shop_refunds row's
+ * unique reference, so the same refund is never created twice (Xendit
+ * answers 409 DUPLICATE_ERROR to a repeated reference).
+ */
+export const createRefund = ({ paymentId, referenceId, amount, orderId }) =>
+  xenditRequest('/v3/refunds', {
+    method: 'POST',
+    headers: REFUNDS_API_VERSION,
+    body: {
+      reference_id: referenceId,
+      payment_id: paymentId,
+      amount: Number(amount),
+      reason: 'REQUESTED_BY_CUSTOMER',
+      metadata: { order_id: String(orderId) },
+    },
+  });
+
+export const getRefund = (refundId) =>
+  xenditRequest(`/v3/refunds/${encodeURIComponent(refundId)}`, { headers: REFUNDS_API_VERSION });
+
+/** Save what Xendit says about a refund (idempotent, see xendit_refund_update). */
+export const applyRefundStatus = async (admin, refund) => {
+  const { data, error } = await admin.rpc('xendit_refund_update', {
+    p_reference_id: refund.reference_id,
+    p_provider_refund_id: refund.refund_id || refund.id || null,
+    p_status: refund.status,
+    p_failure: refund.failure_code || null,
+  });
+  if (error) throw new Error(error.message);
+  return data;
+};
 
 /** Columns the payment routes need for every order of a checkout. */
 const CHECKOUT_COLUMNS =

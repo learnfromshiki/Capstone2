@@ -9,7 +9,6 @@ import {
   confirmReturnReceived,
   describeReturnStatus,
   escalateReturn,
-  markOrderRefunded,
   markReturnShipped,
   needsItemBack,
   respondReturn,
@@ -17,6 +16,7 @@ import {
   withdrawReturn,
 } from '@/lib/returns';
 import Img from '@/components/ui/Img';
+import RefundBox from './RefundBox';
 import { useDialog } from '@/components/ui/Dialog';
 
 const formatDate = (value) =>
@@ -40,7 +40,14 @@ const inputClass =
  * role: 'buyer' | 'seller' | 'admin'
  * defaultReturnAddress: the shop's address, offered when approving a return
  */
-export default function ReturnRequestPanel({ request, order, role, onChanged, defaultReturnAddress = '' }) {
+export default function ReturnRequestPanel({
+  request,
+  order,
+  role,
+  onChanged,
+  defaultReturnAddress = '',
+  refunds = [],
+}) {
   const { showConfirm } = useDialog();
   const [note, setNote] = useState('');
   const [returnItem, setReturnItem] = useState(true);
@@ -57,7 +64,6 @@ export default function ReturnRequestPanel({ request, order, role, onChanged, de
   const isBuyer = role === 'buyer';
   const isAdmin = role === 'admin';
   const isReturn = request.kind === 'return';
-  const isOnline = order?.payment_method === 'xendit';
   const itemBack = needsItemBack(request);
   const status = describeReturnStatus(request, role);
   const returnAddress = address ?? defaultReturnAddress ?? '';
@@ -69,14 +75,11 @@ export default function ReturnRequestPanel({ request, order, role, onChanged, de
   const refundReady =
     request.status === 'received' ||
     (request.status === 'approved' && (request.kind === 'cancel_refund' || !itemBack));
-  // Online payments go back through the platform's Xendit account, so only
-  // the admin sends those. The admin may also refund a return whose parcel
-  // got lost on the way back.
-  const canMarkRefunded =
-    order?.payment_status !== 'refunded' &&
-    ((refundReady && (isAdmin || (role === 'seller' && !isOnline))) ||
-      (isAdmin && itemBack && ['approved', 'returning'].includes(request.status)));
-  const refundIsOverride = isAdmin && !refundReady;
+  // The admin may also refund a return whose parcel got lost on the way back.
+  const adminOverride = isAdmin && itemBack && ['approved', 'returning'].includes(request.status);
+  // The refund box shows from the start, so the customer sees the amount and
+  // can say where a cash-order refund should go while the shop decides.
+  const showRefund = ['requested', 'disputed', 'approved', 'returning', 'received', 'refunded'].includes(request.status);
 
   const run = async (label, action, { confirm } = {}) => {
     if (confirm) {
@@ -429,34 +432,22 @@ export default function ReturnRequestPanel({ request, order, role, onChanged, de
       )}
 
       {/* ---------------- The refund ---------------- */}
-      {canMarkRefunded && (
-        <div className="mt-3">
-          <button
-            type="button"
-            disabled={Boolean(busy)}
-            onClick={() =>
-              run('refund', () => markOrderRefunded(order.id, null), {
-                confirm: refundIsOverride
-                  ? {
-                      title: 'Refund before the item arrives?',
-                      message: 'The shop has not confirmed receiving the item. Only do this if the parcel was lost or the shop agrees.',
-                      confirmLabel: 'Mark as refunded',
-                    }
-                  : undefined,
-              })
-            }
-            className="min-h-[40px] rounded-lg bg-blue-600 px-4 font-semibold text-white hover:bg-blue-700 disabled:opacity-50"
-          >
-            {busy === 'refund'
-              ? 'Saving…'
-              : refundIsOverride
-              ? 'Refund anyway — mark as refunded'
-              : 'I sent the refund — mark as refunded'}
-          </button>
-        </div>
-      )}
-      {role === 'seller' && refundReady && isOnline && request.status !== 'refunded' && (
-        <p className="mt-2 text-xs">This was paid online, so the CONNECT-Daet admin sends the refund.</p>
+      {showRefund && (
+        <>
+          {adminOverride && (
+            <p className="mt-3 text-xs text-purple-900">
+              The shop has not confirmed receiving the item. Refund now only if the parcel was lost or the shop agrees.
+            </p>
+          )}
+          <RefundBox
+            order={order}
+            request={request}
+            refunds={refunds}
+            role={role}
+            ready={refundReady || adminOverride}
+            onChanged={onChanged}
+          />
+        </>
       )}
 
       {error && (

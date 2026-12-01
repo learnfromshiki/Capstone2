@@ -48,7 +48,8 @@ import CancelOrderDialog from '@/components/shop/CancelOrderDialog';
 import DeleteAccountCard from '@/components/DeleteAccountCard';
 import ReturnRequestDialog from '@/components/shop/ReturnRequestDialog';
 import ReturnRequestPanel from '@/components/shop/ReturnRequestPanel';
-import { canRequestReturn, fetchReturnRequests, requestReturn } from '@/lib/returns';
+import RefundBox from '@/components/shop/RefundBox';
+import { canRequestReturn, fetchRefunds, fetchReturnRequests, requestReturn } from '@/lib/returns';
 import { WISHLIST_EVENT, readWishlist, toggleWishlist } from '@/lib/wishlist';
 
 // Only once the shop has sent the parcel out (or made it ready for pickup)
@@ -254,7 +255,7 @@ export default function BuyerDashboard() {
       const conversation = params.get('conversation');
       const order = params.get('order');
 
-      if (['orders', 'cart', 'messages', 'reviews', 'rewards', 'settings'].includes(tab)) {
+      if (['orders', 'returns', 'cart', 'messages', 'reviews', 'rewards', 'settings'].includes(tab)) {
         setActiveTab(tab);
       }
 
@@ -924,8 +925,12 @@ export default function BuyerDashboard() {
   // Return / refund requests, by order
   const [returnRequests, setReturnRequests] = useState({});
   const [returnTarget, setReturnTarget] = useState(null);
+  // Refunds recorded for those orders (shop_refunds), by order, newest first
+  const [refunds, setRefunds] = useState({});
   const loadReturnRequests = useCallback(async () => {
-    setReturnRequests(await fetchReturnRequests());
+    const [requests, refundRows] = await Promise.all([fetchReturnRequests(), fetchRefunds()]);
+    setReturnRequests(requests);
+    setRefunds(refundRows);
   }, []);
   useEffect(() => {
     if (user?.id) loadReturnRequests();
@@ -1242,6 +1247,21 @@ export default function BuyerDashboard() {
                 </button>
 
                 <button
+                  onClick={() => setActiveTab('returns')}
+                  className={`flex min-h-[44px] items-center gap-2 px-4 py-3 text-left text-sm font-medium transition-colors whitespace-nowrap lg:gap-3 lg:px-6 lg:py-4 ${
+                    activeTab === 'returns'
+                      ? 'bg-blue-50 text-blue-600 border-b-4 border-blue-600 lg:border-b-0 lg:border-l-4'
+                      : 'text-gray-700 hover:bg-gray-50'
+                  }`}
+                >
+                  <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 10h10a5 5 0 015 5v2M3 10l5 5M3 10l5-5" />
+                  </svg>
+                  Returns &amp; Refunds
+                  <NavBadge count={liveCounts?.returns_to_send} tone="blue" label="items to send back" />
+                </button>
+
+                <button
                   onClick={() => setActiveTab('reviews')}
                   className={`flex min-h-[44px] items-center gap-2 px-4 py-3 text-left text-sm font-medium transition-colors whitespace-nowrap lg:gap-3 lg:px-6 lg:py-4 ${
                     activeTab === 'reviews'
@@ -1419,6 +1439,7 @@ export default function BuyerDashboard() {
                             request={returnRequests[order.id]}
                             order={order}
                             role="buyer"
+                            refunds={refunds[order.id] || []}
                             onChanged={loadReturnRequests}
                           />
 
@@ -1592,6 +1613,95 @@ export default function BuyerDashboard() {
                   )}
                 </div>
               </div>
+              </div>
+            )}
+
+            {activeTab === 'returns' && (
+              <div className="rounded-xl border border-gray-100 bg-white p-4 shadow-sm sm:p-6">
+                <h2 className="mb-1 text-xl font-bold text-gray-900">Returns &amp; Refunds</h2>
+                <p className="mb-4 text-sm text-gray-600">
+                  Every return, cancel &amp; refund request and refund on your orders. To start one, open the order in{' '}
+                  <button type="button" onClick={() => setActiveTab('orders')} className="font-semibold text-blue-700 underline">
+                    My Orders
+                  </button>{' '}
+                  and tap <strong>Return / Refund</strong> (within 7 days of delivery) or <strong>Cancel &amp; refund</strong>.
+                </p>
+                {(() => {
+                  const ACTIVE = ['requested', 'approved', 'returning', 'received', 'disputed'];
+                  const list = orders
+                    .filter((order) => returnRequests[order.id] || (refunds[order.id] || []).length > 0)
+                    .map((order) => ({ order, request: returnRequests[order.id] || null }))
+                    .sort((a, b) => {
+                      const aActive = a.request && ACTIVE.includes(a.request.status) ? 0 : 1;
+                      const bActive = b.request && ACTIVE.includes(b.request.status) ? 0 : 1;
+                      if (aActive !== bActive) return aActive - bActive;
+                      const aTime = new Date(a.request?.updated_at || a.order.updated_at || a.order.created_at).getTime();
+                      const bTime = new Date(b.request?.updated_at || b.order.updated_at || b.order.created_at).getTime();
+                      return bTime - aTime;
+                    });
+                  if (list.length === 0) {
+                    return (
+                      <div className="py-10 text-center">
+                        <p className="text-4xl" aria-hidden="true">↩</p>
+                        <p className="mt-2 text-sm text-gray-600">No returns or refunds yet.</p>
+                      </div>
+                    );
+                  }
+                  return (
+                    <div className="space-y-4">
+                      {list.map(({ order, request }) => (
+                        <div
+                          key={order.id}
+                          className={`rounded-xl border p-4 ${highlightOrderId === order.id ? 'border-blue-400 ring-2 ring-blue-100' : 'border-gray-200'}`}
+                        >
+                          <div className="flex flex-wrap items-start justify-between gap-2">
+                            <div>
+                              <p className="text-sm text-gray-600">
+                                Order <span className="font-mono font-semibold text-blue-700">{formatOrderNumber(order.id)}</span>
+                              </p>
+                              <p className="text-xs text-gray-500">
+                                Placed {new Date(order.created_at).toLocaleDateString('en-PH', { dateStyle: 'medium' })}
+                              </p>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setHighlightOrderId(order.id);
+                                setActiveTab('orders');
+                              }}
+                              className="text-xs font-semibold text-blue-700 underline"
+                            >
+                              View order
+                            </button>
+                          </div>
+                          <ul className="mt-2 space-y-1">
+                            {(order.shop_order_items || []).map((item) => (
+                              <li key={item.id || item.product_name} className="text-sm text-gray-800">
+                                {item.product_name} × {item.quantity}
+                              </li>
+                            ))}
+                          </ul>
+                          {request ? (
+                            <ReturnRequestPanel
+                              request={request}
+                              order={order}
+                              role="buyer"
+                              refunds={refunds[order.id] || []}
+                              onChanged={loadReturnRequests}
+                            />
+                          ) : (
+                            <RefundBox
+                              order={order}
+                              refunds={refunds[order.id] || []}
+                              role="buyer"
+                              ready={order.status === 'cancelled' && order.payment_status === 'paid'}
+                            />
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  );
+                })()}
               </div>
             )}
 

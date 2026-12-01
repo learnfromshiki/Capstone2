@@ -40,7 +40,8 @@ import Img from '@/components/ui/Img';
 import AdminReviews from '@/components/shop/AdminReviews';
 import AdminReports from '@/components/shop/AdminReports';
 import ReturnRequestPanel from '@/components/shop/ReturnRequestPanel';
-import { fetchReturnRequests, markOrderRefunded } from '@/lib/returns';
+import { fetchRefunds, fetchReturnRequests } from '@/lib/returns';
+import RefundBox from '@/components/shop/RefundBox';
 import CategoryIcon from '@/components/shop/CategoryIcon';
 
 // Tabs a link may open (?tab=...).
@@ -222,8 +223,12 @@ export default function ShopAdminPage() {
   // Return / refund requests across the marketplace, by order
   const [returnRequests, setReturnRequests] = useState({});
   const fetchSequence = useRef(0);
+  // Refunds recorded for those orders (shop_refunds), by order, newest first
+  const [refunds, setRefunds] = useState({});
   const loadReturnRequests = useCallback(async () => {
-    setReturnRequests(await fetchReturnRequests());
+    const [requests, refundRows] = await Promise.all([fetchReturnRequests(), fetchRefunds()]);
+    setReturnRequests(requests);
+    setRefunds(refundRows);
   }, []);
   
   // Live counts for the sidebar badges. A new order, shop application or
@@ -2481,6 +2486,7 @@ export default function ShopAdminPage() {
                     request={returnRequests[order.id]}
                     order={order}
                     role="admin"
+                    refunds={refunds[order.id] || []}
                     onChanged={async () => {
                       await loadReturnRequests();
                       await fetchData();
@@ -2491,25 +2497,20 @@ export default function ShopAdminPage() {
                   {order.status === 'cancelled' &&
                     order.payment_status === 'paid' &&
                     !['approved', 'refunded'].includes(returnRequests[order.id]?.status) && (
-                      <div className="mt-3 flex flex-wrap items-center gap-3 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
-                        <span>
+                      <div className="mt-3 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
+                        <p>
                           <strong>Refund needed:</strong> this order was paid {peso(order.total_amount)} and then cancelled.
-                        </span>
-                        <button
-                          type="button"
-                          onClick={async () => {
-                            try {
-                              await markOrderRefunded(order.id, null);
-                              showToast('Marked as refunded. The customer was notified.', 'success');
-                              await fetchData();
-                            } catch (refundError) {
-                              showAlert(refundError.message);
-                            }
+                        </p>
+                        <RefundBox
+                          order={order}
+                          refunds={refunds[order.id] || []}
+                          role="admin"
+                          ready
+                          onChanged={async () => {
+                            await loadReturnRequests();
+                            await fetchData();
                           }}
-                          className="min-h-[40px] rounded-lg bg-blue-600 px-4 font-semibold text-white hover:bg-blue-700"
-                        >
-                          I sent the refund — mark as refunded
-                        </button>
+                        />
                       </div>
                     )}
 

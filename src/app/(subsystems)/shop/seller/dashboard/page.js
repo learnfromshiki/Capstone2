@@ -37,7 +37,7 @@ import {
 import ProductReviewsModal from '@/components/shop/ProductReviewsModal';
 import PaymentProof from '@/components/shop/PaymentProof';
 import ReturnRequestPanel from '@/components/shop/ReturnRequestPanel';
-import { fetchReturnRequests } from '@/lib/returns';
+import { fetchRefunds, fetchReturnRequests } from '@/lib/returns';
 import { fetchProfileRow, joinName, splitName } from '@/lib/profile';
 import { cleanImages, describeSelection, readOptions } from '@/lib/productOptions';
 import ChatPanel from '@/components/shop/ChatPanel';
@@ -113,8 +113,12 @@ export default function SellerDashboard() {
   const [orders, setOrders] = useState([]);
   // Return / refund requests on this shop's orders, by order
   const [returnRequests, setReturnRequests] = useState({});
+  // Refunds recorded for those orders (shop_refunds), by order, newest first
+  const [refunds, setRefunds] = useState({});
   const loadReturnRequests = useCallback(async () => {
-    setReturnRequests(await fetchReturnRequests());
+    const [requests, refundRows] = await Promise.all([fetchReturnRequests(), fetchRefunds()]);
+    setReturnRequests(requests);
+    setRefunds(refundRows);
   }, []);
   useEffect(() => {
     if (seller?.id) loadReturnRequests();
@@ -350,7 +354,7 @@ export default function SellerDashboard() {
     }
 
     const ORDER_COLUMNS =
-      'id, user_id, customer_name, customer_email, customer_phone, delivery_address, notes, status, payment_method, shipping_fee, created_at';
+      'id, user_id, customer_name, customer_email, customer_phone, delivery_address, notes, status, payment_method, shipping_fee, total_amount, created_at';
 
     const readOrders = (columns) =>
       supabase
@@ -2308,6 +2312,7 @@ export default function SellerDashboard() {
                     order={order}
                     role="seller"
                     defaultReturnAddress={seller?.address || ''}
+                    refunds={refunds[order.id] || []}
                     onChanged={async () => {
                       await loadReturnRequests();
                       fetchData();

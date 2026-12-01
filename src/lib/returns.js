@@ -207,8 +207,76 @@ export const escalateReturn = (requestId, reason) =>
 export const closeUnreturnedReturn = (requestId) =>
   call('close_unreturned_return', { p_request_id: requestId }, SHIPPING_NOT_SET_UP);
 
-export const markOrderRefunded = (orderId, note) =>
-  call('mark_order_refunded', { p_order_id: orderId, p_note: note || null });
+const REFUNDS_NOT_SET_UP = 'Refund records are not set up yet. Ask the admin to run supabase-refunds.sql in Supabase.';
+
+/**
+ * Record a refund made by hand: GCash / bank transfer (reference required),
+ * cash at the shop, or an online refund already sent from the Xendit
+ * dashboard (its rfd- id required).
+ */
+export const markOrderRefunded = (orderId, note, reference) =>
+  call(
+    'mark_order_refunded',
+    { p_order_id: orderId, p_note: note || null, p_reference: reference?.trim() || null },
+    REFUNDS_NOT_SET_UP
+  );
+
+/** Where a cash-order refund should go: 'gcash' | 'bank' | 'cash'. */
+export const setRefundDestination = (requestId, { method, accountName, accountNumber }) =>
+  call(
+    'set_refund_destination',
+    {
+      p_request_id: requestId,
+      p_method: method,
+      p_account_name: accountName?.trim() || null,
+      p_account_number: accountNumber?.trim() || null,
+    },
+    REFUNDS_NOT_SET_UP
+  );
+
+/** The admin refunds an online-paid order through Xendit (server route). */
+export const sendXenditRefund = async (orderId) => {
+  const {
+    data: { session },
+  } = await supabase.auth.getSession();
+  if (!session?.access_token) throw new Error('Please sign in again.');
+
+  const response = await fetch('/api/xendit/refund', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', authorization: `Bearer ${session.access_token}` },
+    body: JSON.stringify({ orderId }),
+  });
+  const result = await response.json().catch(() => ({}));
+  requestBadgeRefresh();
+  if (!response.ok && response.status !== 202) {
+    throw new Error(result.error || 'Could not send the refund.');
+  }
+  return result;
+};
+
+/** { [orderId]: refunds newest first } for the orders this account can see. */
+export const fetchRefunds = async () => {
+  const { data, error } = await supabase.from('shop_refunds').select('*').order('created_at', { ascending: false });
+  if (error) {
+    if (!isMissing(error)) console.warn('Refunds unavailable:', error.message);
+    return {};
+  }
+  const byOrder = {};
+  (data || []).forEach((refund) => {
+    (byOrder[refund.order_id] = byOrder[refund.order_id] || []).push(refund);
+  });
+  return byOrder;
+};
+
+export const REFUND_METHOD_LABEL = {
+  xendit: 'Original online payment',
+  gcash: 'GCash',
+  bank: 'Bank transfer',
+  cash: 'Cash at the shop',
+};
+
+/** What the customer gets back for an order: what they actually paid for it. */
+export const refundAmountFor = (order) => Number(order?.total_amount) || 0;
 
 export const replyToReview = (reviewId, reply) => call('reply_to_review', { p_review_id: reviewId, p_reply: reply });
 
