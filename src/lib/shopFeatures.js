@@ -79,42 +79,6 @@ export const saleInfo = (product) => {
 };
 
 // ---------------------------------------------------------------------------
-// Recently viewed (this browser only)
-// ---------------------------------------------------------------------------
-
-const RECENT_KEY = 'recently_viewed_products';
-const RECENT_MAX = 12;
-
-export const readRecentlyViewed = () => {
-  if (typeof window === 'undefined') return [];
-  try {
-    const parsed = JSON.parse(localStorage.getItem(RECENT_KEY) || '[]');
-    return Array.isArray(parsed) ? parsed.filter((id) => typeof id === 'string') : [];
-  } catch (error) {
-    return [];
-  }
-};
-
-export const rememberViewed = (productId) => {
-  if (!productId || typeof window === 'undefined') return [];
-  const ids = [productId, ...readRecentlyViewed().filter((id) => id !== productId)].slice(0, RECENT_MAX);
-  try {
-    localStorage.setItem(RECENT_KEY, JSON.stringify(ids));
-  } catch (error) {
-    // Private mode: the list simply is not remembered.
-  }
-  return ids;
-};
-
-export const clearRecentlyViewed = () => {
-  try {
-    localStorage.removeItem(RECENT_KEY);
-  } catch (error) {
-    // nothing to clear
-  }
-};
-
-// ---------------------------------------------------------------------------
 // Sharing
 // ---------------------------------------------------------------------------
 

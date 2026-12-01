@@ -27,12 +27,9 @@ import { dashboardPathForRole, returnPathForRole } from '@/lib/roles';
 import { listShippingRates } from '@/lib/shipping';
 import { WISHLIST_EVENT, readWishlist, toggleWishlist } from '@/lib/wishlist';
 import {
-  clearRecentlyViewed,
   fetchFollowerCounts,
   fetchMyFollows,
   fetchSoldCounts,
-  readRecentlyViewed,
-  rememberViewed,
   setFollowing,
 } from '@/lib/shopFeatures';
 import CategoryIcon from '@/components/shop/CategoryIcon';
@@ -123,7 +120,6 @@ export default function ShopPage() {
   const [followerCounts, setFollowerCounts] = useState({});
   const [myFollows, setMyFollows] = useState(() => new Set());
   const [likedIds, setLikedIds] = useState([]);
-  const [recentIds, setRecentIds] = useState([]);
   const [freeShippingThreshold, setFreeShippingThreshold] = useState(null);
   // What is being reported (a product or a shop), while the report form is open
   const [reportTarget, setReportTarget] = useState(null);
@@ -170,7 +166,6 @@ export default function ShopPage() {
         setFreeShippingThreshold(Number(daet?.free_threshold) > 0 ? Number(daet.free_threshold) : null);
       })
       .catch(() => {});
-    setRecentIds(readRecentlyViewed());
     return () => {
       cancelled = true;
     };
@@ -193,11 +188,6 @@ export default function ShopPage() {
       window.removeEventListener(WISHLIST_EVENT, onWishlist);
     };
   }, [user?.id]);
-
-  // Opening a product adds it to "Recently viewed".
-  useEffect(() => {
-    if (selectedProduct?.id) setRecentIds(rememberViewed(selectedProduct.id));
-  }, [selectedProduct?.id]);
 
   const toggleLike = (product) => {
     if (!user) {
@@ -981,10 +971,6 @@ export default function ShopPage() {
       }
     });
 
-  // Recently viewed products that are still listed, newest first.
-  const productById = new Map(products.map((product) => [product.id, product]));
-  const recentlyViewed = recentIds.map((id) => productById.get(id)).filter(Boolean);
-
   // For the product window: more from the same shop, then similar products
   // (same category) from other shops, best sellers first.
   const bySales = (a, b) => (soldCounts[b.id] || 0) - (soldCounts[a.id] || 0);
@@ -1342,44 +1328,6 @@ export default function ShopPage() {
           </div>
         ) : (
           <>
-            {/* Recently viewed: only on the plain front of the shop */}
-            {recentlyViewed.length > 0 && !searchQuery && filter === 'all' && !priceFilterOn && (
-              <section className="mb-6 mt-6 rounded-2xl bg-white p-4 shadow-sm" aria-label="Recently viewed">
-                <div className="mb-3 flex items-center justify-between">
-                  <h2 className="text-base font-bold text-gray-900">Recently viewed</h2>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      clearRecentlyViewed();
-                      setRecentIds([]);
-                    }}
-                    className="min-h-[36px] text-xs font-semibold text-gray-500 hover:text-gray-800"
-                  >
-                    Clear
-                  </button>
-                </div>
-                <div className="-mx-1 flex gap-3 overflow-x-auto px-1 pb-1">
-                  {recentlyViewed.map((item) => (
-                    <button
-                      key={item.id}
-                      type="button"
-                      onClick={() => setSelectedProduct(item)}
-                      className="w-28 flex-shrink-0 text-left"
-                    >
-                      <div className="relative aspect-square w-full overflow-hidden rounded-lg bg-gray-100">
-                        {item.image_url ? (
-                          <Img src={item.image_url} alt={item.name} width={224} className="absolute inset-0 h-full w-full object-cover" />
-                        ) : (
-                          <div className="flex h-full items-center justify-center text-[10px] text-gray-400">No image</div>
-                        )}
-                      </div>
-                      <p className="mt-1 truncate text-xs text-gray-800">{item.name}</p>
-                      <p className="text-xs font-bold text-blue-600">₱{formatPeso(Number(item.price))}</p>
-                    </button>
-                  ))}
-                </div>
-              </section>
-            )}
           <div className="stagger-children grid grid-cols-2 gap-3 sm:gap-5 md:grid-cols-3 xl:grid-cols-4">
             {filteredProducts.map((product) => (
               <ProductCard
