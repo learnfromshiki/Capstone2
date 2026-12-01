@@ -8,7 +8,7 @@ import Img from '@/components/ui/Img';
 import CameraButton from '@/components/ui/CameraButton';
 import { formatSold, saleInfo, shareProduct } from '@/lib/shopFeatures';
 import { formatPeso } from '@/lib/orders';
-import { readOptions } from '@/lib/productOptions';
+import { missingChoices, readOptions } from '@/lib/productOptions';
 
 /** A row of small product tiles: "More from this shop", "You may also like". */
 function ProductStrip({ title, items, onSelect, soldCounts = {} }) {
@@ -107,6 +107,9 @@ export default function ProductDetailsModal({
   const [savingReview, setSavingReview] = useState(false);
   const [reviewFeedback, setReviewFeedback] = useState(null);
   const [activeImage, setActiveImage] = useState(0);
+  // The variant the shopper picked, e.g. { Colour: 'Brown' }
+  const [selected, setSelected] = useState({});
+  const [choiceError, setChoiceError] = useState('');
   // Photos the shopper is attaching to their own review (up to five)
   const [reviewPhotos, setReviewPhotos] = useState([]);
   const reviewFileRef = useRef(null);
@@ -125,6 +128,8 @@ export default function ProductDetailsModal({
     setReviewFeedback(null);
     setQuantity(1);
     setActiveImage(0);
+    setSelected({});
+    setChoiceError('');
     setReviewFilter(0);
     setShowAllReviews(false);
     setShareNote('');
@@ -255,16 +260,34 @@ export default function ProductDetailsModal({
     setQuantity(clamped);
   };
 
+  const choiceGroups = readOptions(product);
+
+  /** Pick one variant; its photo (if any) becomes the big picture. */
+  const pickChoice = (group, value) => {
+    setChoiceError('');
+    setSelected((current) => ({ ...current, [group.name]: value }));
+    const photo = group.images[value];
+    if (photo && gallery.includes(photo)) setActiveImage(gallery.indexOf(photo));
+  };
+
+  /** Every choice must be picked before the item can be bought. */
+  const choicesReady = () => {
+    const missing = missingChoices(product, selected);
+    if (missing.length === 0) return true;
+    setChoiceError(`Please choose the ${missing.join(' and ').toLowerCase()} first.`);
+    return false;
+  };
+
   const handleAdd = () => {
-    if (!inStock) return;
-    onAddToCart(product, quantity);
+    if (!inStock || !choicesReady()) return;
+    onAddToCart(product, quantity, selected);
     onClose();
   };
 
   const handleBuy = () => {
-    if (!inStock) return;
+    if (!inStock || !choicesReady()) return;
     onClose();
-    onBuyNow(product, quantity);
+    onBuyNow(product, quantity, selected);
   };
 
   return (
@@ -459,6 +482,53 @@ export default function ProductDetailsModal({
                 </button>
               )}
             </div>
+
+            {/* Variants: the shopper picks one of each, by photo when the seller added one */}
+            {choiceGroups.length > 0 && (
+              <div className="mb-5 space-y-4">
+                {choiceGroups.map((group) => (
+                  <div key={group.name}>
+                    <p className="mb-2 text-sm font-semibold text-gray-700">
+                      {group.name}
+                      {selected[group.name] && (
+                        <span className="ml-1 font-normal text-gray-500">: {selected[group.name]}</span>
+                      )}
+                    </p>
+                    <div className="flex flex-wrap gap-2">
+                      {group.values.map((value) => {
+                        const active = selected[group.name] === value;
+                        const photo = group.images[value];
+                        return (
+                          <button
+                            key={value}
+                            type="button"
+                            onClick={() => pickChoice(group, value)}
+                            aria-pressed={active}
+                            className={`flex items-center gap-2 rounded-xl border-2 text-sm font-medium transition-colors ${
+                              photo ? 'p-1 pr-3' : 'min-h-[44px] px-4'
+                            } ${
+                              active
+                                ? 'border-blue-600 bg-blue-50 text-blue-700'
+                                : 'border-gray-200 text-gray-700 hover:border-gray-300'
+                            }`}
+                          >
+                            {photo && (
+                              <Img src={photo} alt="" width={128} className="h-12 w-12 flex-shrink-0 rounded-lg object-cover" />
+                            )}
+                            {value}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                ))}
+                {choiceError && (
+                  <p role="alert" className="text-sm font-medium text-red-600">
+                    {choiceError}
+                  </p>
+                )}
+              </div>
+            )}
 
             {/* Quantity */}
             <div className="mt-auto">

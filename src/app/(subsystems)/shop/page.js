@@ -14,7 +14,7 @@ import Avatar from '@/components/ui/Avatar';
 import { uploadPhotos } from '@/lib/attachments';
 import ShopProfileModal from '@/components/shop/ShopProfileModal';
 import ProductOptionsModal from '@/components/shop/ProductOptionsModal';
-import { cartLineId, describeSelection, hasOptions, variantImage } from '@/lib/productOptions';
+import { cartLineId, describeSelection, hasOptions, missingChoices, variantImage } from '@/lib/productOptions';
 import { countUnread, openConversation } from '@/lib/messages';
 import NavBadge from '@/components/ui/NavBadge';
 import useLiveBadges from '@/lib/useLiveBadges';
@@ -781,19 +781,22 @@ export default function ShopPage() {
    * "Add to Cart" from the product window, where the quantity has already
    * been picked. A product with choices still goes through the sheet.
    */
-  const addToCart = (product, quantity = 1) => {
+  const addToCart = (product, quantity = 1, selected = {}) => {
     if (!canShop(product)) return;
 
-    if (hasOptions(product)) {
+    // The product window lets the shopper pick the variant there; only an
+    // incomplete pick falls back to the options sheet.
+    if (hasOptions(product) && missingChoices(product, selected).length > 0) {
       setSelectedProduct(null);
       setOptionsFor({ product, intent: 'cart' });
       return;
     }
 
-    if (addLineToCart(product, quantity)) {
+    if (addLineToCart(product, quantity, selected)) {
       // Adding to the cart keeps the customer on the product list. Only
       // "Buy Now" moves on to checkout; the cart button carries the count.
-      showToast(`${product.name} added to your cart.`, 'success');
+      const summary = describeSelection(selected);
+      showToast(`${product.name}${summary ? ` (${summary})` : ''} added to your cart.`, 'success');
     }
   };
 
@@ -827,9 +830,19 @@ export default function ShopPage() {
     );
   };
 
-  /** "Buy Now" always opens the options sheet, where quantity is chosen. */
-  const buyNow = (product) => {
+  /**
+   * "Buy Now" on a card opens the options sheet, where quantity is chosen.
+   * From the product window the quantity and variant are already picked, so
+   * it goes straight to checkout.
+   */
+  const buyNow = (product, quantity, selected) => {
     if (!canShop(product)) return;
+
+    if (quantity && selected && missingChoices(product, selected).length === 0) {
+      setSelectedProduct(null);
+      goToBuyNowCheckout(product, quantity, selected);
+      return;
+    }
 
     setSelectedProduct(null);
     setOptionsFor({ product, intent: 'buy' });

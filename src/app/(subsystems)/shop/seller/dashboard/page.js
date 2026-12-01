@@ -712,19 +712,43 @@ export default function SellerDashboard() {
       return;
     }
 
+    // Product choices: a half-filled one is pointed out instead of being
+    // dropped without a word. A choice left completely empty is ignored.
+    const options = [];
+    for (const group of newProduct.options || []) {
+      const groupName = (group.name || '').trim();
+      const items = (group.items || [])
+        .map((item) => ({ label: (item.label || '').trim(), image: item.image || '' }))
+        .filter((item) => item.label || item.image);
+
+      if (!groupName && items.length === 0) continue;
+      if (!groupName) {
+        showAlert('Please give each product choice a name, for example "Colour" or "Style".');
+        return;
+      }
+      if (items.some((item) => !item.label)) {
+        showAlert(`Please type a name under every photo in "${groupName}", for example "Brown".`);
+        return;
+      }
+      if (items.length === 0) {
+        showAlert(`Please add at least one option to "${groupName}", or remove that choice.`);
+        return;
+      }
+      const values = items.map((item) => item.label);
+      if (new Set(values.map((value) => value.toLowerCase())).size !== values.length) {
+        showAlert(`Two options in "${groupName}" have the same name. Please make each one different.`);
+        return;
+      }
+      options.push({
+        name: groupName,
+        values,
+        images: cleanImages(Object.fromEntries(items.map((item) => [item.label, item.image])), values),
+      });
+    }
+
     setSavingProduct(true);
 
     try {
-      // Keep only complete groups: a name and at least one value.
-      const options = (newProduct.options || [])
-        .map((group) => {
-          const values = (Array.isArray(group.values) ? group.values : [])
-            .map((value) => String(value).trim())
-            .filter(Boolean);
-          // A photo per value is optional (e.g. the brown bag, the beige bag).
-          return { name: (group.name || '').trim(), values, images: cleanImages(group.images, values) };
-        })
-        .filter((group) => group.name && group.values.length > 0);
 
       // The cover photo leads the gallery, so the order on screen matches.
       const gallery = (newProduct.images || []).filter(Boolean);
@@ -890,10 +914,13 @@ export default function SellerDashboard() {
   };
 
   // ---- product choices (colour, size, flavour...) ----
+  // In the form each choice is { name, items: [{ label, image }] }: one card
+  // per variant with its own photo, e.g. Colour -> Brown (photo), Beige (photo).
+  // It is turned into the stored { name, values, images } shape on save.
   const addOptionGroup = () =>
     setNewProduct((prev) => ({
       ...prev,
-      options: [...(prev.options || []), { name: '', values: [] }],
+      options: [...(prev.options || []), { name: '', items: [{ label: '', image: '' }, { label: '', image: '' }] }],
     }));
 
   const updateOptionGroup = (index, patch) =>
@@ -902,31 +929,46 @@ export default function SellerDashboard() {
       options: (prev.options || []).map((group, i) => (i === index ? { ...group, ...patch } : group)),
     }));
 
-  /** Upload the photo of one variant (e.g. Colour: Brown), or clear it when no file is given. */
-  const setVariantImage = async (index, value, file) => {
-    if (!file) {
-      setNewProduct((prev) => ({
-        ...prev,
-        options: (prev.options || []).map((group, i) => {
-          if (i !== index) return group;
-          const images = { ...(group.images || {}) };
-          delete images[value];
-          return { ...group, images };
-        }),
-      }));
-      return;
-    }
+  const removeOptionGroup = (index) =>
+    setNewProduct((prev) => ({
+      ...prev,
+      options: (prev.options || []).filter((_, i) => i !== index),
+    }));
 
-    setUploadingVariant(`${index}:${value}`);
+  const updateOptionItem = (groupIndex, itemIndex, patch) =>
+    setNewProduct((prev) => ({
+      ...prev,
+      options: (prev.options || []).map((group, i) =>
+        i === groupIndex
+          ? { ...group, items: group.items.map((item, j) => (j === itemIndex ? { ...item, ...patch } : item)) }
+          : group
+      ),
+    }));
+
+  const addOptionItem = (groupIndex) =>
+    setNewProduct((prev) => ({
+      ...prev,
+      options: (prev.options || []).map((group, i) =>
+        i === groupIndex ? { ...group, items: [...group.items, { label: '', image: '' }] } : group
+      ),
+    }));
+
+  const removeOptionItem = (groupIndex, itemIndex) =>
+    setNewProduct((prev) => ({
+      ...prev,
+      options: (prev.options || []).map((group, i) =>
+        i === groupIndex ? { ...group, items: group.items.filter((_, j) => j !== itemIndex) } : group
+      ),
+    }));
+
+  /** Upload the photo of one variant card. */
+  const uploadOptionPhoto = async (groupIndex, itemIndex, file) => {
+    if (!file) return;
+    setUploadingVariant(`${groupIndex}:${itemIndex}`);
     try {
       const { url, error } = await uploadProductImage(file);
       if (error) throw error;
-      setNewProduct((prev) => ({
-        ...prev,
-        options: (prev.options || []).map((group, i) =>
-          i === index ? { ...group, images: { ...(group.images || {}), [value]: url } } : group
-        ),
-      }));
+      updateOptionItem(groupIndex, itemIndex, { image: url });
     } catch (error) {
       console.error('Error uploading variant photo:', error);
       showAlert('Failed to upload the photo: ' + (error.message || 'unknown error'));
@@ -934,12 +976,6 @@ export default function SellerDashboard() {
       setUploadingVariant('');
     }
   };
-
-  const removeOptionGroup = (index) =>
-    setNewProduct((prev) => ({
-      ...prev,
-      options: (prev.options || []).filter((_, i) => i !== index),
-    }));
 
   const openEditProduct = (product) => {
     setEditingProductId(product.id);
@@ -954,7 +990,10 @@ export default function SellerDashboard() {
       image_url: product.image_url || '',
       artisan_name: product.artisan_name || '',
       imageFile: null,
-      options: readOptions(product),
+      options: readOptions(product).map((group) => ({
+        name: group.name,
+        items: group.values.map((value) => ({ label: value, image: group.images[value] || '' })),
+      })),
       images: Array.isArray(product.images) && product.images.length > 0
         ? product.images
         : [product.image_url].filter(Boolean),
@@ -2751,13 +2790,15 @@ export default function SellerDashboard() {
                 />
               </div>
 
-              {/* Choices the buyer makes before adding to the cart */}
+              {/* Choices the buyer makes before adding to the cart: one card per
+                  variant, each with its own photo and name (e.g. Brown, Beige). */}
               <div className="rounded-xl border-2 border-dashed border-gray-200 p-4">
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div>
-                    <p className="text-sm font-semibold text-gray-900">Product Choices (optional)</p>
+                    <p className="text-sm font-semibold text-gray-900">Product Choices / Variants (optional)</p>
                     <p className="mt-1 text-xs text-gray-500">
-                      Colour, size, flavour and so on. Buyers must pick one of each before they can order.
+                      For a product that comes in different colours, styles or sizes. Add a photo and a name for each
+                      variant; buyers pick one by tapping its photo.
                     </p>
                   </div>
                   <button
@@ -2782,7 +2823,8 @@ export default function SellerDashboard() {
                             type="text"
                             value={group.name}
                             onChange={(e) => updateOptionGroup(index, { name: e.target.value })}
-                            placeholder="Choice name, e.g. Colour"
+                            placeholder="Choice name, e.g. Colour or Style"
+                            aria-label="Choice name"
                             maxLength={30}
                             className="min-h-[44px] flex-1 rounded-lg border-2 px-3 text-sm focus:ring-2 focus:ring-blue-500"
                           />
@@ -2796,71 +2838,71 @@ export default function SellerDashboard() {
                           </button>
                         </div>
 
-                        <input
-                          type="text"
-                          value={(group.values || []).join(', ')}
-                          onChange={(e) =>
-                            updateOptionGroup(index, {
-                              values: e.target.value.split(',').map((value) => value.trimStart()),
-                            })
-                          }
-                          placeholder="Options, separated by commas: Red, Blue, Green"
-                          className="mt-2 min-h-[44px] w-full rounded-lg border-2 px-3 text-sm focus:ring-2 focus:ring-blue-500"
-                        />
+                        <div className="mt-3 flex flex-wrap gap-3">
+                          {(group.items || []).map((item, itemIndex) => {
+                            const busy = uploadingVariant === `${index}:${itemIndex}`;
 
-                        {(group.values || []).filter((value) => value.trim()).length > 0 && (
-                          <>
-                            <p className="mt-3 text-xs text-gray-500">
-                              Photo per option (optional): buyers see it when they pick that option.
-                            </p>
-                            <div className="mt-2 flex flex-wrap gap-3">
-                              {[...new Set(group.values.map((value) => value.trim()).filter(Boolean))].map((value) => {
-                                const photo = group.images?.[value];
-                                const busy = uploadingVariant === `${index}:${value}`;
+                            return (
+                              <div key={itemIndex} className="w-28 rounded-lg bg-white p-2 shadow-sm">
+                                <label
+                                  className={`relative flex h-24 w-24 cursor-pointer items-center justify-center overflow-hidden rounded-lg border-2 ${
+                                    item.image ? 'border-gray-200' : 'border-dashed border-gray-300 hover:border-blue-400'
+                                  }`}
+                                >
+                                  {item.image ? (
+                                    <Img src={item.image} alt={item.label || 'Variant'} className="h-full w-full object-cover" />
+                                  ) : (
+                                    <span className="px-1 text-center text-[11px] font-semibold text-blue-600">
+                                      {busy ? 'Uploading...' : '+ Add photo'}
+                                    </span>
+                                  )}
+                                  {item.image && (
+                                    <span className="absolute inset-x-0 bottom-0 bg-black/50 py-0.5 text-center text-[10px] font-semibold text-white">
+                                      {busy ? 'Uploading...' : 'Change'}
+                                    </span>
+                                  )}
+                                  <input
+                                    type="file"
+                                    accept="image/*"
+                                    className="sr-only"
+                                    aria-label={`Photo for ${item.label || `option ${itemIndex + 1}`}`}
+                                    disabled={busy}
+                                    onChange={(e) => {
+                                      const file = e.target.files?.[0];
+                                      e.target.value = '';
+                                      uploadOptionPhoto(index, itemIndex, file);
+                                    }}
+                                  />
+                                </label>
+                                <input
+                                  type="text"
+                                  value={item.label}
+                                  onChange={(e) => updateOptionItem(index, itemIndex, { label: e.target.value })}
+                                  placeholder="e.g. Brown"
+                                  aria-label={`Name of option ${itemIndex + 1}`}
+                                  maxLength={30}
+                                  className="mt-2 min-h-[36px] w-24 rounded-md border-2 px-2 text-xs focus:ring-2 focus:ring-blue-500"
+                                />
+                                <button
+                                  type="button"
+                                  onClick={() => removeOptionItem(index, itemIndex)}
+                                  className="mt-1 w-24 rounded-md py-1 text-[11px] font-semibold text-red-600 hover:bg-red-50"
+                                >
+                                  Remove
+                                </button>
+                              </div>
+                            );
+                          })}
 
-                                return (
-                                  <div key={value} className="w-24">
-                                    <label
-                                      className={`relative flex h-24 w-24 cursor-pointer items-center justify-center overflow-hidden rounded-lg border-2 bg-white ${
-                                        photo ? 'border-gray-200' : 'border-dashed border-gray-300 hover:border-blue-400'
-                                      }`}
-                                    >
-                                      {photo ? (
-                                        <Img src={photo} alt={value} className="h-full w-full object-cover" />
-                                      ) : (
-                                        <span className="px-1 text-center text-[11px] font-semibold text-blue-600">
-                                          {busy ? 'Uploading...' : '+ Photo'}
-                                        </span>
-                                      )}
-                                      <input
-                                        type="file"
-                                        accept="image/*"
-                                        className="sr-only"
-                                        aria-label={`Photo for ${value}`}
-                                        disabled={busy}
-                                        onChange={(e) => {
-                                          const file = e.target.files?.[0];
-                                          e.target.value = '';
-                                          if (file) setVariantImage(index, value, file);
-                                        }}
-                                      />
-                                    </label>
-                                    <p className="mt-1 truncate text-center text-xs font-medium text-gray-700">{value}</p>
-                                    {photo && (
-                                      <button
-                                        type="button"
-                                        onClick={() => setVariantImage(index, value, null)}
-                                        className="mt-1 w-full rounded-md bg-red-50 py-1 text-[11px] font-semibold text-red-600 hover:bg-red-100"
-                                      >
-                                        Remove photo
-                                      </button>
-                                    )}
-                                  </div>
-                                );
-                              })}
-                            </div>
-                          </>
-                        )}
+                          <button
+                            type="button"
+                            onClick={() => addOptionItem(index)}
+                            className="flex h-24 w-24 flex-col items-center justify-center self-start rounded-lg border-2 border-dashed border-blue-200 text-xs font-semibold text-blue-600 hover:bg-blue-50"
+                          >
+                            <span className="text-xl leading-none">+</span>
+                            Add option
+                          </button>
+                        </div>
                       </div>
                     ))}
                   </div>
