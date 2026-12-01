@@ -1768,7 +1768,7 @@ export default function ShopAdminPage() {
             <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 21v-4m0 0V5a2 2 0 012-2h6.5l1 1H21l-3 6 3 6h-8.5l-1-1H5a2 2 0 00-2 2zm9-13.5V9" />
             </svg>
-            <span className="font-medium">Reports</span>
+            <span className="font-medium">User Reports</span>
           </button>
 
           <button
@@ -1796,7 +1796,7 @@ export default function ShopAdminPage() {
             <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
             </svg>
-            <span className="font-medium">Reports</span>
+            <span className="font-medium">Analytics</span>
           </button>
 
           <button
@@ -2395,10 +2395,10 @@ export default function ShopAdminPage() {
                       </td>
                       <td className="px-6 py-4">
                         <span className="px-3 py-1 text-xs font-medium rounded-full bg-blue-100 text-blue-700 capitalize">
-                          {product.category}
+                          {categories.find((cat) => cat.slug === product.category)?.name || product.category}
                         </span>
                       </td>
-                      <td className="px-6 py-4 font-semibold text-gray-900">₱{product.price}</td>
+                      <td className="px-6 py-4 font-semibold text-gray-900">₱{formatPeso(product.price)}</td>
                       <td className="px-6 py-4">
                         <span className={`font-semibold ${product.stock > 5 ? 'text-green-600' : product.stock > 0 ? 'text-yellow-600' : 'text-red-600'}`}>
                           {product.stock}

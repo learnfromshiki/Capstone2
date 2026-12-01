@@ -1049,7 +1049,7 @@ export default function CheckoutModal({
               <div className="flex justify-between text-sm">
                 <span className="text-gray-600">{isPickupOrder ? 'Store pickup' : 'Delivery'}</span>
                 <span className={shippingFee === 0 ? 'font-semibold text-green-600' : ''}>
-                  {shippingFee === 0 ? 'FREE' : `₱${shippingFee.toFixed(2)}`}
+                  {shippingFee === 0 ? 'FREE' : `₱${formatPeso(shippingFee)}`}
                 </span>
               </div>
               {pointsDiscount > 0 && (
@@ -1082,8 +1082,8 @@ export default function CheckoutModal({
               {loading
                 ? 'Placing your order...'
                 : formData.paymentMethod === 'xendit'
-                  ? `Place Order & Pay ₱${amountDue.toFixed(2)}`
-                  : `Place Order · ₱${amountDue.toFixed(2)}`}
+                  ? `Place Order & Pay ₱${formatPeso(amountDue)}`
+                  : `Place Order · ₱${formatPeso(amountDue)}`}
             </button>
           </div>
         )}

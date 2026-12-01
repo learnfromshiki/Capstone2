@@ -51,6 +51,43 @@ export const shrinkImage = async (file) => {
   }
 };
 
+/**
+ * A file named .png or .jpg is not necessarily a picture: storage only checks
+ * the type the browser declares. Make sure the browser can actually decode it
+ * before it is uploaded, so nobody ends up with a broken product or profile
+ * photo.
+ */
+export const assertReadableImage = async (file) => {
+  if (typeof window === 'undefined' || !file) return;
+
+  const unreadable = new Error('This file is not a readable picture. Please choose a real JPG, PNG, GIF or WebP photo.');
+
+  if (typeof createImageBitmap === 'function') {
+    try {
+      const bitmap = await createImageBitmap(file);
+      const ok = bitmap.width > 0 && bitmap.height > 0;
+      bitmap.close?.();
+      if (ok) return;
+    } catch (error) {
+      // Fall through to the <img> check, which some browsers handle better.
+    }
+  }
+
+  const url = URL.createObjectURL(file);
+  try {
+    await new Promise((resolve, reject) => {
+      const img = new Image();
+      img.onload = () => (img.naturalWidth > 0 ? resolve() : reject(unreadable));
+      img.onerror = () => reject(unreadable);
+      img.src = url;
+    });
+  } catch (error) {
+    throw unreadable;
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+};
+
 const isNetworkError = (error) =>
   error?.name === 'TypeError' ||
   /failed to fetch|network|load failed|fetch failed/i.test(error?.message || '');
@@ -98,6 +135,8 @@ export const uploadProductImage = async (originalFile, userId = 'public') => {
     if (!validTypes.includes(file.type)) {
       throw new Error('Invalid file type. Please upload JPG, PNG, GIF, or WebP images.');
     }
+
+    await assertReadableImage(file);
 
     // Validate file size (max 5MB)
     const maxSize = 5 * 1024 * 1024; // 5MB
@@ -205,6 +244,8 @@ export const uploadProfileImage = async (originalFile) => {
     if (!validTypes.includes(file.type)) {
       throw new Error('Please choose a JPG, PNG, GIF or WebP image.');
     }
+
+    await assertReadableImage(file);
 
     // Phone cameras produce 4-8MB photos, so 2MB turned away most of what
     // people actually tried to upload.

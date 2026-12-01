@@ -1915,7 +1915,7 @@ export default function BuyerDashboard() {
                                   )}
                                   <p className="text-xs text-gray-500">
                                     Order {formatOrderNumber(item.orderId)} · {item.quantity} x ₱
-                                    {Number(item.price).toFixed(2)}
+                                    {formatPeso(item.price)}
                                   </p>
                                 </div>
                               </div>

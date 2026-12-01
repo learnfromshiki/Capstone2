@@ -201,3 +201,31 @@ end;
 $$;
 
 revoke execute on function public.send_app_email(text, text, text, text) from public, anon, authenticated;
+
+-- 7. Notifications for deleted accounts ---------------------------------------------
+-- Orders outlive the customer's account (user_id has no foreign key). Every
+-- status change notifies the customer, and inserting a notification for a
+-- deleted user broke shop_notifications' foreign key, which rolled back the
+-- whole status update. Such an order could never be confirmed, shipped,
+-- delivered or auto-confirmed. Skip recipients that no longer exist.
+create or replace function public.push_notification(p_user_id uuid, p_audience text, p_kind text, p_title text, p_body text default null, p_link text default null)
+returns void
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $$
+begin
+  if p_user_id is null or coalesce(btrim(p_title), '') = '' then
+    return;
+  end if;
+
+  if not exists (select 1 from auth.users where id = p_user_id) then
+    return;
+  end if;
+
+  insert into shop_notifications (user_id, audience, kind, title, body, link)
+  values (p_user_id, p_audience, p_kind, left(p_title, 160), left(p_body, 400), p_link);
+end;
+$$;
+
+revoke execute on function public.push_notification(uuid, text, text, text, text, text) from public, anon, authenticated;

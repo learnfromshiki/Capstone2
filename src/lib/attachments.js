@@ -1,5 +1,5 @@
 import { supabase } from './supabaseClient';
-import { shrinkImage, uploadWithRetry } from './imageUpload';
+import { assertReadableImage, shrinkImage, uploadWithRetry } from './imageUpload';
 
 /**
  * Photos and short videos people attach: to a message, to a review, to a
@@ -53,6 +53,8 @@ export const uploadAttachment = async (originalFile, folder = 'misc', { allowVid
   if (type === 'video' && !allowVideo) {
     throw new Error('Only photos can be attached here.');
   }
+
+  if (type === 'image') await assertReadableImage(file);
 
   const limit = type === 'video' ? VIDEO_LIMIT : IMAGE_LIMIT;
   if (file.size > limit) {

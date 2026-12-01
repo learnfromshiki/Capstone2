@@ -103,7 +103,7 @@ export default function AdminReports({ onOpenSellers }) {
     <div>
       <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h3 className="text-xl font-bold">Reports</h3>
+          <h3 className="text-xl font-bold">User Reports</h3>
           <p className="text-sm text-gray-600">Products and shops reported by shoppers. {openCount} waiting.</p>
         </div>
         <select

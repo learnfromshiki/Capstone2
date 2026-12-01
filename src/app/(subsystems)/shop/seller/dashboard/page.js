@@ -201,7 +201,7 @@ export default function SellerDashboard() {
     description: '',
     price: '',
     stock: '',
-    category: 'handicrafts',
+    category: '',
     image_url: '',
     artisan_name: '',
     imageFile: null,
@@ -284,7 +284,9 @@ export default function SellerDashboard() {
         console.warn('Categories table may not exist yet:', error);
         return;
       }
-      setCategories(data || []);
+      // "all" is the storefront's show-everything tab, not a category a
+      // product can belong to: a product filed there appears in no tab.
+      setCategories((data || []).filter((cat) => cat.slug && cat.slug !== 'all'));
     } catch (error) {
       console.error('Error fetching categories:', error);
     }
@@ -666,6 +668,11 @@ export default function SellerDashboard() {
       return;
     }
 
+    if (!newProduct.category || newProduct.category === 'all') {
+      showAlert('Please choose a category so customers can find this product.');
+      return;
+    }
+
     if (!Number.isInteger(stock) || stock < 0) {
       showAlert('Stock must be a whole number of zero or more.');
       return;
@@ -907,7 +914,7 @@ export default function SellerDashboard() {
       price: product.price ?? '',
       original_price: product.original_price ?? '',
       stock: product.stock ?? '',
-      category: product.category || 'handicrafts',
+      category: product.category || '',
       image_url: product.image_url || '',
       artisan_name: product.artisan_name || '',
       imageFile: null,
@@ -933,7 +940,7 @@ export default function SellerDashboard() {
       price: '',
       original_price: '',
       stock: '',
-      category: 'handicrafts',
+      category: '',
       options: [],
       images: [],
       image_url: '',
@@ -1946,10 +1953,10 @@ export default function SellerDashboard() {
                       </td>
                       <td className="px-6 py-4">
                         <span className="px-2 py-1 text-xs font-medium bg-gray-100 text-gray-700 rounded">
-                          {product.category}
+                          {categories.find((cat) => cat.slug === product.category)?.name || product.category}
                         </span>
                       </td>
-                      <td className="px-6 py-4 font-semibold">₱{product.price}</td>
+                      <td className="px-6 py-4 font-semibold">₱{formatPeso(product.price)}</td>
                       <td className="px-6 py-4">
                         <span className={`font-semibold ${product.stock > 5 ? 'text-green-600' : product.stock > 0 ? 'text-yellow-600' : 'text-red-600'}`}>
                           {product.stock}
@@ -2661,8 +2668,19 @@ export default function SellerDashboard() {
                 <select
                   value={newProduct.category}
                   onChange={(e) => setNewProduct({ ...newProduct, category: e.target.value })}
+                  required
                   className="w-full px-4 py-3 border-2 rounded-xl focus:ring-2 focus:ring-blue-500"
                 >
+                  <option value="" disabled>
+                    Choose a category
+                  </option>
+                  {newProduct.category &&
+                    categories.length > 0 &&
+                    !categories.some((cat) => cat.slug === newProduct.category) && (
+                      // An older product whose category was later removed keeps
+                      // it until the seller picks a new one.
+                      <option value={newProduct.category}>{newProduct.category} (no longer listed)</option>
+                    )}
                   {categories.length > 0 ? (
                     categories.map((cat) => (
                       <option key={cat.id} value={cat.slug}>{[categoryIconText(cat.icon), cat.name].filter(Boolean).join(' ')}</option>
