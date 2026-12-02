@@ -196,6 +196,8 @@ export default function SellerDashboard() {
   const [searchQuery, setSearchQuery] = useState('');
   const [salesRange, setSalesRange] = useState('7');
   const [rating, setRating] = useState({ average: null, count: 0 });
+  // { [productId]: { average, count } } for the Rating column of the product list
+  const [productRatings, setProductRatings] = useState({});
   const [updatingOrderId, setUpdatingOrderId] = useState(null);
   const [profileForm, setProfileForm] = useState({
     business_name: '',
@@ -505,7 +507,39 @@ export default function SellerDashboard() {
       return;
     }
     // Deleted products that past orders still point to are kept, archived.
-    setProducts((data || []).filter((product) => !isArchived(product)));
+    const visible = (data || []).filter((product) => !isArchived(product));
+    setProducts(visible);
+    await fetchProductRatings(visible.map((product) => product.id));
+  };
+
+  const fetchProductRatings = async (productIds) => {
+    if (!productIds.length) {
+      setProductRatings({});
+      return;
+    }
+
+    const { data, error } = await supabase
+      .from('shop_reviews')
+      .select('product_id, rating')
+      .in('product_id', productIds);
+
+    if (error) {
+      console.warn('Could not load product ratings:', error.message);
+      return;
+    }
+
+    const totals = {};
+    (data || []).forEach((row) => {
+      const entry = (totals[row.product_id] ||= { sum: 0, count: 0 });
+      entry.sum += Number(row.rating) || 0;
+      entry.count += 1;
+    });
+
+    setProductRatings(
+      Object.fromEntries(
+        Object.entries(totals).map(([id, { sum, count }]) => [id, { average: (sum / count).toFixed(1), count }])
+      )
+    );
   };
 
   const fetchOrders = async () => {
@@ -2038,6 +2072,7 @@ export default function SellerDashboard() {
                     <th className="px-6 py-4 text-left text-xs font-semibold text-gray-600 uppercase">Category</th>
                     <th className="px-6 py-4 text-left text-xs font-semibold text-gray-600 uppercase">Price</th>
                     <th className="px-6 py-4 text-left text-xs font-semibold text-gray-600 uppercase">Stock</th>
+                    <th className="px-6 py-4 text-left text-xs font-semibold text-gray-600 uppercase">Rating</th>
                     <th className="px-6 py-4 text-left text-xs font-semibold text-gray-600 uppercase">Status</th>
                     <th className="px-6 py-4 text-left text-xs font-semibold text-gray-600 uppercase">Actions</th>
                   </tr>
@@ -2066,6 +2101,22 @@ export default function SellerDashboard() {
                         <span className={`font-semibold ${product.stock > 5 ? 'text-green-600' : product.stock > 0 ? 'text-yellow-600' : 'text-red-600'}`}>
                           {product.stock}
                         </span>
+                      </td>
+                      <td className="px-6 py-4">
+                        {productRatings[product.id] ? (
+                          <button
+                            type="button"
+                            onClick={() => setHighlightProductId(product.id)}
+                            className="text-sm font-semibold text-yellow-600 hover:underline"
+                          >
+                            {productRatings[product.id].average} ★
+                            <span className="ml-1 text-xs font-normal text-gray-500">
+                              ({productRatings[product.id].count})
+                            </span>
+                          </button>
+                        ) : (
+                          <span className="text-xs text-gray-400">No reviews</span>
+                        )}
                       </td>
                       <td className="px-6 py-4">
                         <span className={`px-3 py-1 text-xs font-semibold rounded-full ${
@@ -2106,7 +2157,7 @@ export default function SellerDashboard() {
                   ))}
                   {filteredProducts.length === 0 && (
                     <tr>
-                      <td colSpan="6" className="px-6 py-10 text-center text-gray-500">
+                      <td colSpan="7" className="px-6 py-10 text-center text-gray-500">
                         {searchTerm ? 'No products match your search.' : 'No products yet. Add your first product to start selling.'}
                       </td>
                     </tr>
