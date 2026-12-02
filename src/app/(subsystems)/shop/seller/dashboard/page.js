@@ -59,6 +59,8 @@ const ORDER_STAGES = [
   { key: 'shipped', label: 'Being shipped', statuses: ['shipped'] },
   { key: 'delivered', label: 'Delivered', statuses: ['delivered'] },
   { key: 'cancelled', label: 'Cancelled', statuses: ['cancelled'] },
+  // Orders with a return / refund request, whatever stage the order is in.
+  { key: 'returns', label: 'Returns', statuses: null, withReturn: true },
 ];
 
 // Totals for this seller's items over the selected range, used by the dashboard chart
@@ -1336,17 +1338,17 @@ export default function SellerDashboard() {
     : orders;
 
   // How many orders sit in each stage, for the chips above the list
+  const inStage = (stage, order) => {
+    if (stage.withReturn) return Boolean(returnRequests[order.id]);
+    return stage.statuses ? stage.statuses.includes(order.status) : true;
+  };
   const stageCounts = ORDER_STAGES.reduce((counts, stage) => {
-    counts[stage.key] = stage.statuses
-      ? searchedOrders.filter((order) => stage.statuses.includes(order.status)).length
-      : searchedOrders.length;
+    counts[stage.key] = searchedOrders.filter((order) => inStage(stage, order)).length;
     return counts;
   }, {});
 
   const activeStage = ORDER_STAGES.find((stage) => stage.key === orderStage) || ORDER_STAGES[0];
-  const filteredOrders = activeStage.statuses
-    ? searchedOrders.filter((order) => activeStage.statuses.includes(order.status))
-    : searchedOrders;
+  const filteredOrders = searchedOrders.filter((order) => inStage(activeStage, order));
   const dailySales = buildDailySales(
     orders.filter(isCountedSale),
     Number(salesRange)
