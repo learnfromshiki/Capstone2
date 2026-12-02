@@ -64,9 +64,13 @@ export const needsItemBack = (request) => request?.kind === 'return' && request?
  */
 export const describeReturnStatus = (request, role = 'buyer') => {
   const buyer = role === 'buyer';
+  const admin = role === 'admin';
   switch (request?.status) {
     case 'requested':
-      return { label: buyer ? 'Waiting for the shop to answer' : 'Waiting for your answer', tone: TONES.waiting };
+      return {
+        label: buyer || admin ? 'Waiting for the shop to answer' : 'Waiting for your answer',
+        tone: TONES.waiting,
+      };
     case 'approved':
       if (needsItemBack(request)) {
         return {
@@ -77,7 +81,8 @@ export const describeReturnStatus = (request, role = 'buyer') => {
       return { label: 'Approved: refund in progress', tone: TONES.moving };
     case 'returning':
       return {
-        label: buyer ? 'Item sent back: waiting for the shop to receive it' : 'Item on its way back to you',
+        label:
+          buyer || admin ? 'Item sent back: waiting for the shop to receive it' : 'Item on its way back to you',
         tone: TONES.moving,
       };
     case 'received':

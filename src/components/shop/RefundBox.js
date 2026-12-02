@@ -22,9 +22,10 @@ const inputClass =
  *
  * Customer: sees the amount and destination, chooses where a cash-order
  * refund goes, and sees the reference once it is sent.
- * Shop: records a cash-order refund with its transfer reference.
+ * Shop: sends a Cash on Delivery refund itself (it holds that money) and
+ * records it with its transfer reference.
  * Admin: sends an online refund through Xendit (or records one sent from the
- * Xendit dashboard), and records cash-order refunds too.
+ * Xendit dashboard). Admin only watches cash-order refunds.
  *
  * `ready` is true when the order is due its refund now (return received,
  * refund-only approved, cancel & refund approved, or paid then cancelled).
@@ -145,6 +146,8 @@ export default function RefundBox({ order, request, refunds = [], role, ready, o
               : 'Choose below where you want to receive your refund.'
             : isOnline && !isAdmin
             ? 'Paid online: the CONNECT-Daet admin sends this refund.'
+            : !isOnline && isAdmin
+            ? 'Cash on Delivery: the shop collected this money, so the shop sends the refund to the customer and records it here.'
             : 'Ready to refund.'}
         </p>
       ) : (
@@ -248,7 +251,7 @@ export default function RefundBox({ order, request, refunds = [], role, ready, o
         ready &&
         !done &&
         !processing &&
-        ((!isOnline && (isAdmin || role === 'seller')) || (isOnline && isAdmin && manualOnline)) && (
+        ((!isOnline && role === 'seller') || (isOnline && isAdmin && manualOnline)) && (
           <div className="mt-3 space-y-2">
             {!isOnline && !destinationSet ? (
               <p className="text-xs text-amber-800">Waiting for the customer to say where to receive the refund.</p>

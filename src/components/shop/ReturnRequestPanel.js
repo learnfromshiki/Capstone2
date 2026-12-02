@@ -72,15 +72,19 @@ export default function ReturnRequestPanel({
   const status = describeReturnStatus(request, role);
   const returnAddress = address ?? defaultReturnAddress ?? '';
 
-  // Who can do what right now
+  // Who can do what right now. Answering a request and receiving the item
+  // back are the shop's steps; the admin only rules on disputes.
+  const isSeller = role === 'seller';
+  const isOnline = order?.payment_method === 'xendit';
   const canAnswer =
-    !isBuyer && (request.status === 'requested' || (isAdmin && request.status === 'disputed'));
-  const canConfirmReceived = !isBuyer && itemBack && ['approved', 'returning'].includes(request.status);
+    (isSeller && request.status === 'requested') || (isAdmin && request.status === 'disputed');
+  const canConfirmReceived = isSeller && itemBack && ['approved', 'returning'].includes(request.status);
   const refundReady =
     request.status === 'received' ||
     (request.status === 'approved' && (request.kind === 'cancel_refund' || !itemBack));
-  // The admin may also refund a return whose parcel got lost on the way back.
-  const adminOverride = isAdmin && itemBack && ['approved', 'returning'].includes(request.status);
+  // The admin may refund an online order whose parcel got lost on the way
+  // back. Cash on Delivery money is with the shop, so only the shop refunds it.
+  const adminOverride = isAdmin && isOnline && itemBack && ['approved', 'returning'].includes(request.status);
   // The refund box shows from the start, so the customer sees the amount and
   // can say where a cash-order refund should go while the shop decides.
   const showRefund = ['requested', 'disputed', 'approved', 'returning', 'received', 'refunded'].includes(request.status);
@@ -388,6 +392,13 @@ export default function ReturnRequestPanel({
             <p className="text-xs">Approving cancels the order: stock and reward points go back automatically.</p>
           )}
         </div>
+      )}
+
+      {isAdmin && request.status === 'requested' && (
+        <p className="mt-2 text-xs">The shop answers this request. You step in only if the customer asks you to review a decline.</p>
+      )}
+      {isAdmin && itemBack && ['approved', 'returning'].includes(request.status) && (
+        <p className="mt-2 text-xs">The shop confirms here once the item arrives back.</p>
       )}
 
       {role === 'seller' && request.status === 'disputed' && (
