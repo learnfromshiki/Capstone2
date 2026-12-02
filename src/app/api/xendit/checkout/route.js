@@ -160,12 +160,16 @@ export async function POST(request) {
     }
 
     // Store the link on the orders it pays for. "Only if none is stored yet"
-    // stops two clicks at once from leaving two live links.
+    // stops two clicks at once from leaving two live links, and "still
+    // pending and unpaid" stops a link landing on an order that was cancelled
+    // meanwhile (cancel_unstarted_online_orders() or the customer).
     const { data: claimed, error: saveError } = await admin
       .from('shop_orders')
       .update({ xendit_session_id: session.payment_session_id, updated_at: new Date().toISOString() })
       .in('id', payable.map((order) => order.id))
       .is('xendit_session_id', null)
+      .neq('status', 'cancelled')
+      .neq('payment_status', 'paid')
       .select('id');
 
     if (saveError) throw new Error(saveError.message);
@@ -174,6 +178,12 @@ export async function POST(request) {
       // Someone else opened a link first: close ours and use theirs.
       await cancelSession(session.payment_session_id).catch(() => {});
       const fresh = payableOrders(await loadCheckoutOrders(admin, checkoutId, user.id));
+      if (fresh.length === 0) {
+        return NextResponse.json(
+          { error: 'This order was cancelled, so it can no longer be paid.' },
+          { status: 409 }
+        );
+      }
       const otherId = fresh.find((order) => order.xendit_session_id)?.xendit_session_id;
       if (otherId) {
         const other = await getSession(otherId);
