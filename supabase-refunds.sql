@@ -86,6 +86,8 @@ grant select on shop_refunds to authenticated;
 -- ----------------------------------------------------------------------------
 
 -- Is this order waiting for its refund? (Same rules as before, in one place.)
+-- A return that needs the item back is ready only once the shop confirms it
+-- received the item, for the admin too. p_is_admin is kept for callers.
 create or replace function public._order_refund_ready(p_order_id uuid, p_is_admin boolean)
 returns boolean
 language sql
@@ -99,8 +101,7 @@ as $$
         select 1 from shop_return_requests r
         where r.order_id = o.id
           and (r.status = 'received'
-               or (r.status = 'approved' and (r.kind = 'cancel_refund' or not coalesce(r.return_item, false)))
-               or (p_is_admin and r.status in ('approved', 'returning'))))
+               or (r.status = 'approved' and (r.kind = 'cancel_refund' or not coalesce(r.return_item, false)))))
     from shop_orders o
     where o.id = p_order_id and coalesce(o.payment_status, '') <> 'refunded'
   ), false);

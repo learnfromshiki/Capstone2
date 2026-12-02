@@ -82,9 +82,8 @@ export default function ReturnRequestPanel({
   const refundReady =
     request.status === 'received' ||
     (request.status === 'approved' && (request.kind === 'cancel_refund' || !itemBack));
-  // The admin may refund an online order whose parcel got lost on the way
-  // back. Cash on Delivery money is with the shop, so only the shop refunds it.
-  const adminOverride = isAdmin && isOnline && itemBack && ['approved', 'returning'].includes(request.status);
+  // A return that needs the item back is refunded only after the shop
+  // confirms it arrived, by the shop or the admin alike.
   // The refund box shows from the start, so the customer sees the amount and
   // can say where a cash-order refund should go while the shop decides.
   const showRefund = ['requested', 'disputed', 'approved', 'returning', 'received', 'refunded'].includes(request.status);
@@ -398,7 +397,10 @@ export default function ReturnRequestPanel({
         <p className="mt-2 text-xs">The shop answers this request. You step in only if the customer asks you to review a decline.</p>
       )}
       {isAdmin && itemBack && ['approved', 'returning'].includes(request.status) && (
-        <p className="mt-2 text-xs">The shop confirms here once the item arrives back.</p>
+        <p className="mt-2 text-xs">
+          The shop confirms here once the item arrives back.
+          {isOnline ? ' You can send the refund after that.' : ''}
+        </p>
       )}
 
       {role === 'seller' && request.status === 'disputed' && (
@@ -450,21 +452,14 @@ export default function ReturnRequestPanel({
 
       {/* ---------------- The refund ---------------- */}
       {showRefund && (
-        <>
-          {adminOverride && (
-            <p className="mt-3 text-xs text-purple-900">
-              The shop has not confirmed receiving the item. Refund now only if the parcel was lost or the shop agrees.
-            </p>
-          )}
-          <RefundBox
-            order={order}
-            request={request}
-            refunds={refunds}
-            role={role}
-            ready={refundReady || adminOverride}
-            onChanged={onChanged}
-          />
-        </>
+        <RefundBox
+          order={order}
+          request={request}
+          refunds={refunds}
+          role={role}
+          ready={refundReady}
+          onChanged={onChanged}
+        />
       )}
 
       {error && (
