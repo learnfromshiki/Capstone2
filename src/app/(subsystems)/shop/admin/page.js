@@ -7,7 +7,6 @@ import { supabase, clearStoredSession, startAdminSession } from '@/lib/supabaseC
 import { goToShop, showSigningOut } from '@/lib/signOutScreen';
 import { getAccountRole } from '@/lib/roles';
 import {
-  allowedStatusesFor,
   formatOrderNumber,
   formatPeso,
   isCountedSale,
@@ -17,7 +16,6 @@ import {
   runAutoConfirm,
   statusLabel,
   STATUS_LABELS,
-  transitionOrderStatus,
 } from '@/lib/orders';
 import OnlinePaymentStatus from '@/components/shop/OnlinePaymentStatus';
 import { DEFAULT_SHOP_SETTINGS, fetchShopSettings } from '@/lib/shopSettings';
@@ -769,39 +767,6 @@ export default function ShopAdminPage() {
     } catch (error) {
       console.error('Error deleting seller:', error);
       showToast('Failed to delete seller: ' + (error.message || 'unknown error'), 'error');
-    }
-  };
-
-  const updateOrderStatus = async (orderId, newStatus) => {
-    const order = orders.find((entry) => entry.id === orderId);
-
-    if (!order || order.status === newStatus) return;
-
-    if (newStatus === 'cancelled') {
-      const confirmed = await showConfirm({
-        tone: 'warning',
-        title: 'Cancel this order?',
-        message: 'The items go back into stock and the order cannot be reopened.',
-        confirmLabel: 'Cancel order',
-        cancelLabel: 'Keep order',
-      });
-      if (!confirmed) return;
-    }
-
-    try {
-      const result = await transitionOrderStatus(orderId, newStatus);
-
-      showToast(
-        result.restoredItems > 0
-          ? `Order cancelled and ${result.restoredItems} product stock level(s) restored.`
-          : `Order marked ${STATUS_LABELS[newStatus] || newStatus}.`,
-        'success'
-      );
-      fetchData();
-    } catch (error) {
-      console.error('Error updating order:', error);
-      showToast('Failed to update order: ' + (error.message || 'unknown error'), 'error');
-      fetchData();
     }
   };
 
@@ -2464,18 +2429,15 @@ export default function ShopAdminPage() {
 
                   <div className="flex flex-wrap gap-3 items-center">
                     <span className="text-sm font-medium">Status:</span>
-                    <select
-                      value={order.status}
-                      onChange={(e) => updateOrderStatus(order.id, e.target.value)}
-                      disabled={['cancelled', 'delivered'].includes(order.status)}
-                      className="min-h-[44px] px-4 py-2 border rounded-lg disabled:bg-gray-100 disabled:text-gray-500"
-                    >
-                      {allowedStatusesFor(order).map((status) => (
-                        <option key={status} value={status}>
-                          {statusLabel(status, order)}
-                        </option>
-                      ))}
-                    </select>
+                    {/* Read-only: the shop moves its own orders along */}
+                    <span className={`px-3 py-1 text-xs font-semibold rounded-full ${
+                      order.status === 'delivered' ? 'bg-green-100 text-green-700' :
+                      order.status === 'cancelled' ? 'bg-red-100 text-red-700' :
+                      order.status === 'pending' ? 'bg-yellow-100 text-yellow-700' :
+                      'bg-blue-100 text-blue-700'
+                    }`}>
+                      {statusLabel(order.status, order)}
+                    </span>
                     <span className="text-sm text-gray-600">
                       Payment: {paymentLabel(order.payment_method, order) || 'Unknown'}
                     </span>
