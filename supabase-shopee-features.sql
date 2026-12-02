@@ -116,7 +116,10 @@ as $$
   from shop_order_items i
   join shop_orders o on o.id = i.order_id
   where i.product_id is not null
-    and o.status <> 'cancelled'
+    -- Only completed orders, the same rule as Total Sales (isCountedSale).
+    and o.status = 'delivered'
+    and o.payment_status is distinct from 'refunded'
+    and not (o.payment_method = 'xendit' and o.payment_status is distinct from 'paid')
   group by i.product_id;
 $$;
 
