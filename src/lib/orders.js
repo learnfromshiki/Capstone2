@@ -275,17 +275,19 @@ export const confirmOrderReceived = async (orderId) => {
   return { status: data?.status || 'delivered' };
 };
 
-/**
- * Does this order count as a sale in totals and reports? Cancelled orders are
- * refunds, and an online (Xendit) order that was never paid is not money
- * received. Every dashboard uses this one rule so their figures agree.
- */
 /** Payment methods settled online, through Xendit. */
 export const ONLINE_PAYMENT_METHODS = ['xendit'];
 
+/**
+ * Does this order count as a sale in totals and reports? Only a completed
+ * (delivered / picked up) order is a sale: a new or preparing order may still
+ * be cancelled, and Cash on Delivery money is not received until delivery.
+ * Refunded orders and unpaid online orders never count. Every dashboard uses
+ * this one rule so their figures agree.
+ */
 export const isCountedSale = (order) =>
   Boolean(order) &&
-  order.status !== 'cancelled' &&
+  order.status === 'delivered' &&
   // A returned order whose money went back is not a sale either.
   order.payment_status !== 'refunded' &&
   !(ONLINE_PAYMENT_METHODS.includes(order.payment_method) && order.payment_status !== 'paid');

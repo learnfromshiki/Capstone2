@@ -445,8 +445,8 @@ export default function SellerDashboard() {
           ? storedRate
           : 15;
 
-      // Cancelled orders are refunds and unpaid online orders are not money
-      // received; the admin dashboard uses the same rule.
+      // Only completed (delivered) orders are sales; new, preparing and
+      // shipped orders are not money received yet. Admin uses the same rule.
       const salesOrders = orderRows.filter(isCountedSale);
       const totalSales = salesOrders.reduce((sum, order) => sum + order.my_total, 0);
       const platformFee = totalSales * (commissionRate / 100);
@@ -474,7 +474,7 @@ export default function SellerDashboard() {
         totalProducts: myProducts.filter((product) => !isArchived(product)).length,
         activeProducts: myProducts.filter((product) => product.available).length,
         totalOrders: orderRows.length,
-        toFulfill: salesOrders.filter((order) => ['pending', 'confirmed', 'processing'].includes(order.status)).length,
+        toFulfill: orderRows.filter((order) => ['pending', 'confirmed', 'processing'].includes(order.status)).length,
         totalSales,
         commissionRate,
         platformFee,
